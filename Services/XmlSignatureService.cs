@@ -20,17 +20,20 @@ public class XmlSignatureService
 {
     private readonly AppDbContext _dbContext;
     private readonly XmlValidationService _validationService;
+    private readonly KeyProtectionService _keyProtectionService;
     private readonly IWebHostEnvironment _env;
     private readonly ILogger<XmlSignatureService> _logger;
 
     public XmlSignatureService(
         AppDbContext dbContext,
         XmlValidationService validationService,
+        KeyProtectionService keyProtectionService,
         IWebHostEnvironment env,
         ILogger<XmlSignatureService> logger)
     {
         _dbContext = dbContext;
         _validationService = validationService;
+        _keyProtectionService = keyProtectionService;
         _env = env;
         _logger = logger;
     }
@@ -52,9 +55,10 @@ public class XmlSignatureService
             return ContractOperationResult<SignatureVerificationResult>.Fail($"Không tìm thấy hợp đồng '{contractId}'.");
         }
 
-        if (contract.Status == "Cancelled")
+        if (contract.Status is "Cancelled" or "Rejected")
         {
-            return ContractOperationResult<SignatureVerificationResult>.Fail("Không thể ký hợp đồng đã bị hủy.");
+            return ContractOperationResult<SignatureVerificationResult>.Fail(
+                $"Không thể ký hợp đồng đang ở trạng thái '{contract.Status}'.");
         }
 
         var user = await _dbContext.Users
@@ -66,10 +70,10 @@ public class XmlSignatureService
             return ContractOperationResult<SignatureVerificationResult>.Fail("Không tìm thấy tài khoản người ký.");
         }
 
-        if (user.Role is not ("SideA" or "SideB"))
+        if (string.Equals(user.Role, "Admin", StringComparison.OrdinalIgnoreCase))
         {
             return ContractOperationResult<SignatureVerificationResult>.Fail(
-                "Chỉ tài khoản vai trò Bên A (SideA) hoặc Bên B (SideB) mới được phép ký số hợp đồng.");
+                "Tài khoản Quản trị viên (Admin) không ký thay doanh nghiệp. Vui lòng đăng nhập bằng tài khoản của Bên A hoặc Bên B.");
         }
 
         if (string.IsNullOrWhiteSpace(user.PrivateKeyXml))
@@ -85,30 +89,27 @@ public class XmlSignatureService
                 $"Không tìm thấy tệp XML hợp đồng tại đường dẫn: {contract.XmlFilePath}");
         }
 
-        // Kiểm tra đúng chủ sở hữu bên ký (tránh tài khoản SideA/SideB khác ký thay)
+        // Xác định động vai trò ký (Bên A hay Bên B) dựa trên Email khai báo trong tệp XML (Single Source of Truth)
         var (xmlSideAEmail, xmlSideBEmail) = ReadPartyEmailsFromXml(fullPath);
-        if (user.Role == "SideA")
+        bool isSideA = !string.IsNullOrWhiteSpace(xmlSideAEmail)
+                       && string.Equals(xmlSideAEmail, user.Email, StringComparison.OrdinalIgnoreCase);
+        bool isSideB = !string.IsNullOrWhiteSpace(xmlSideBEmail)
+                       && string.Equals(xmlSideBEmail, user.Email, StringComparison.OrdinalIgnoreCase);
+
+        if (isSideA && isSideB)
         {
-            var isMatchSideA = (contract.SideAUserId.HasValue && contract.SideAUserId.Value == user.UserId)
-                               || (!string.IsNullOrWhiteSpace(xmlSideAEmail)
-                                   && string.Equals(xmlSideAEmail, user.Email, StringComparison.OrdinalIgnoreCase));
-            if (!isMatchSideA)
-            {
-                return ContractOperationResult<SignatureVerificationResult>.Fail(
-                    $"Tài khoản của bạn ({user.Email}) không khớp với Email Bên A ({xmlSideAEmail ?? "chưa khai báo"}) trong hợp đồng nên không được phép ký thay.");
-            }
+            return ContractOperationResult<SignatureVerificationResult>.Fail(
+                "Email của bạn đang xuất hiện ở cả Bên A và Bên B trong cùng một hợp đồng — không được phép tự ký cho cả hai bên.");
         }
-        else if (user.Role == "SideB")
+
+        if (!isSideA && !isSideB)
         {
-            var isMatchSideB = (contract.SideBUserId.HasValue && contract.SideBUserId.Value == user.UserId)
-                               || (!string.IsNullOrWhiteSpace(xmlSideBEmail)
-                                   && string.Equals(xmlSideBEmail, user.Email, StringComparison.OrdinalIgnoreCase));
-            if (!isMatchSideB)
-            {
-                return ContractOperationResult<SignatureVerificationResult>.Fail(
-                    $"Tài khoản của bạn ({user.Email}) không khớp với Email Bên B ({xmlSideBEmail ?? "chưa khai báo"}) trong hợp đồng nên không được phép ký thay.");
-            }
+            return ContractOperationResult<SignatureVerificationResult>.Fail(
+                $"Tài khoản của bạn ({user.Email}) không khớp với Email Bên A ({xmlSideAEmail ?? "-"}) hay Bên B ({xmlSideBEmail ?? "-"}) của hợp đồng này nên không có quyền ký số.");
         }
+
+        var signingSide = isSideA ? "SideA" : "SideB";
+        var signingSideVi = isSideA ? "Bên A" : "Bên B";
 
         // Kiểm tra hiện trạng chữ ký trước khi ký tiếp
         var preCheck = VerifyContractSignatures(fullPath);
@@ -118,12 +119,12 @@ public class XmlSignatureService
                 "CẢNH BÁO: Hợp đồng đã bị chỉnh sửa trái phép (Tampered). Không thể tiếp tục ký số!");
         }
 
-        if (user.Role == "SideA" && preCheck.IsSideASigned)
+        if (signingSide == "SideA" && preCheck.IsSideASigned)
         {
             return ContractOperationResult<SignatureVerificationResult>.Fail("Bên A đã ký số hợp đồng này trước đó.");
         }
 
-        if (user.Role == "SideB" && preCheck.IsSideBSigned)
+        if (signingSide == "SideB" && preCheck.IsSideBSigned)
         {
             return ContractOperationResult<SignatureVerificationResult>.Fail("Bên B đã ký số hợp đồng này trước đó.");
         }
@@ -132,8 +133,21 @@ public class XmlSignatureService
 
         try
         {
+            // Giải mã PrivateKeyXml trong bộ nhớ bằng IDataProtector (không làm thay đổi dữ liệu mã hóa trong DB)
+            var decryptedPrivateKeyXml = _keyProtectionService.Unprotect(user.PrivateKeyXml);
+            var signingUserSnapshot = new User
+            {
+                UserId = user.UserId,
+                Email = user.Email,
+                FullName = user.FullName,
+                OrganizationName = user.OrganizationName,
+                Role = user.Role,
+                PublicKeyXml = user.PublicKeyXml,
+                PrivateKeyXml = decryptedPrivateKeyXml
+            };
+
             // 1. Ký số nối tiếp bằng SignedXml (RSA-SHA256) và gắn vào <Signatures>
-            SignXmlFileInternal(fullPath, user, user.Role);
+            SignXmlFileInternal(fullPath, signingUserSnapshot, signingSide);
 
             // 2. Xác nhận tệp sau khi ký vẫn tuân thủ lược đồ Contract.xsd
             var xsdCheck = _validationService.ValidateXmlFile(fullPath);
@@ -159,11 +173,11 @@ public class XmlSignatureService
             var signedContent = await File.ReadAllTextAsync(fullPath, Encoding.UTF8);
             var fileHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(signedContent))).ToLowerInvariant();
 
-            if (user.Role == "SideA" && !contract.SideAUserId.HasValue)
+            if (signingSide == "SideA")
             {
                 contract.SideAUserId = user.UserId;
             }
-            else if (user.Role == "SideB" && !contract.SideBUserId.HasValue)
+            else if (signingSide == "SideB")
             {
                 contract.SideBUserId = user.UserId;
             }
@@ -187,19 +201,19 @@ public class XmlSignatureService
                 ContractId = contractId,
                 UserId = user.UserId,
                 Action = "Sign",
-                Details = $"{user.Role} ({user.Email}) đã ký số hợp đồng {contractId} v{contract.CurrentVersion} bằng RSA-SHA256. Trạng thái hiện tại: {contract.Status}.",
+                Details = $"{signingSideVi} ({user.Email}) đã ký số hợp đồng {contractId} v{contract.CurrentVersion} bằng RSA-SHA256. Trạng thái hiện tại: {contract.Status}.",
                 IpAddress = ipAddress,
                 Timestamp = now
             });
 
             await _dbContext.SaveChangesAsync();
 
-            _logger.LogInformation("Người dùng {Email} ({Role}) đã ký số thành công hợp đồng {ContractId}.", user.Email, user.Role, contractId);
+            _logger.LogInformation("Người dùng {Email} ({SigningSide}) đã ký số thành công hợp đồng {ContractId}.", user.Email, signingSide, contractId);
             return ContractOperationResult<SignatureVerificationResult>.Ok(
                 postVerify,
                 postVerify.IsFullySigned
-                    ? $"Ký số thành công ({user.Role}). Hợp đồng đã hoàn tất đầy đủ chữ ký hợp lệ của cả 2 bên!"
-                    : $"Ký số thành công ({user.Role}). Đang chờ bên còn lại ký xác nhận.");
+                    ? $"Ký số thành công với tư cách {signingSideVi}. Hợp đồng đã hoàn tất đầy đủ chữ ký hợp lệ của cả 2 bên!"
+                    : $"Ký số thành công với tư cách {signingSideVi}. Đang chờ bên còn lại ký xác nhận.");
         }
         catch (Exception ex)
         {
@@ -470,8 +484,8 @@ public class XmlSignatureService
             {
                 ContractId = contractId,
                 UserId = viewerUserId,
-                Action = "TamperDetected",
-                Details = $"Phát hiện tệp XML {contract.XmlFilePath} bị chỉnh sửa trái phép! Chữ ký số không còn hợp lệ.",
+                Action = "VerifyFailed",
+                Details = $"Phát hiện tệp XML {contract.XmlFilePath} bị chỉnh sửa trái phép (Tampered)! Chữ ký số W3C XMLDSig không còn hợp lệ.",
                 IpAddress = ipAddress,
                 Timestamp = DateTime.UtcNow
             });

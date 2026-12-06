@@ -21,6 +21,25 @@
 <form asp-action="Create" method="post" novalidate id="contractForm">
     @Html.AntiForgeryToken()
 
+    @if (!User.IsInRole("Admin") && ViewBag.CurrentUserEmail != null)
+    {
+        <div class="alert alert-light border shadow-sm rounded-4 p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="small">
+                <i class="bi bi-arrow-left-right text-primary me-1"></i>
+                <strong>Chọn vai trò của bạn trong hợp đồng này:</strong>
+                Bạn có thể điền nhanh thông tin doanh nghiệp của mình vào <strong>Bên A</strong> hoặc <strong>Bên B</strong>.
+            </div>
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" onclick="fillMyCompanyTo('SideA')">
+                    <i class="bi bi-building me-1"></i> Tôi là Bên A
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-success fw-semibold" onclick="fillMyCompanyTo('SideB')">
+                    <i class="bi bi-building-check me-1"></i> Tôi là Bên B
+                </button>
+            </div>
+        </div>
+    }
+
     <partial name="_ContractFormFields" model="Model" />
 
     <div class="d-flex justify-content-end gap-2 mb-5">
@@ -33,6 +52,23 @@
 
 @section Scripts {
     <script>
+        function fillMyCompanyTo(targetSide) {
+            const me = {
+                org: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)(ViewBag.CurrentUserOrg ?? ""))),
+                tax: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)(ViewBag.CurrentUserTaxCode ?? ""))),
+                rep: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)(ViewBag.CurrentUserFullName ?? ""))),
+                email: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)(ViewBag.CurrentUserEmail ?? "")))
+            };
+            const setVal = (name, val) => {
+                const el = document.querySelector(`[name="${name}"]`);
+                if (el && val) el.value = val;
+            };
+            setVal(`${targetSide}.OrganizationName`, me.org);
+            setVal(`${targetSide}.TaxCode`, me.tax);
+            setVal(`${targetSide}.Representative`, me.rep);
+            setVal(`${targetSide}.Email`, me.email);
+        }
+
         (function () {
             const container = document.getElementById('clausesContainer');
             const btnAdd = document.getElementById('btnAddClause');

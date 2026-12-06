@@ -56,31 +56,6 @@
                             <span asp-validation-for="TaxCode" class="text-danger small"></span>
                         </div>
 
-                        <div class="col-12">
-                            <label asp-for="Role" class="form-label fw-semibold small"></label>
-                            <div class="row g-2">
-                                <div class="col-md-6">
-                                    <label class="border rounded-3 p-3 d-flex align-items-start gap-2 w-100 cursor-pointer bg-light bg-opacity-50">
-                                        <input type="radio" asp-for="Role" value="SideA" class="form-check-input mt-1" checked />
-                                        <div>
-                                            <div class="fw-bold text-primary">Bên A (SideA)</div>
-                                            <div class="small text-muted">Bên cung cấp / Bên tạo &amp; ký số đầu tiên</div>
-                                        </div>
-                                    </label>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="border rounded-3 p-3 d-flex align-items-start gap-2 w-100 cursor-pointer bg-light bg-opacity-50">
-                                        <input type="radio" asp-for="Role" value="SideB" class="form-check-input mt-1" />
-                                        <div>
-                                            <div class="fw-bold text-success">Bên B (SideB)</div>
-                                            <div class="small text-muted">Bên đối tác / Bên ký số xác nhận tiếp theo</div>
-                                        </div>
-                                    </label>
-                                </div>
-                            </div>
-                            <span asp-validation-for="Role" class="text-danger small"></span>
-                        </div>
-
                         <div class="col-md-6">
                             <label asp-for="Password" class="form-label fw-semibold small"></label>
                             <input asp-for="Password" class="form-control" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" />
@@ -94,10 +69,10 @@
                         </div>
                     </div>
 
-                    <div class="alert alert-info border-0 rounded-3 small mt-4 mb-4 d-flex align-items-center gap-2">
-                        <i class="bi bi-key-fill fs-5 text-primary"></i>
+                    <div class="alert alert-info border-0 rounded-3 small mt-4 mb-4 d-flex align-items-start gap-2">
+                        <i class="bi bi-key-fill fs-5 text-primary mt-1"></i>
                         <div>
-                            Cặp khóa <strong>RSA-2048</strong> (PublicKeyXml &amp; PrivateKeyXml) sẽ được khởi tạo an toàn và gắn vào tài khoản ngay sau khi hoàn tất đăng ký.
+                            Tài khoản doanh nghiệp sau khi đăng ký sẽ tự động được cấp cặp khóa <strong>RSA-2048</strong> và có thể ký linh hoạt với tư cách <strong>Bên A hoặc Bên B</strong> tùy theo Email khai báo trên từng hợp đồng.
                         </div>
                     </div>
 

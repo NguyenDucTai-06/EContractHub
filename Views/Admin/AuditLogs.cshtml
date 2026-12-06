@@ -64,6 +64,7 @@
                     <th class="ps-4">Thời gian (UTC)</th>
                     <th>Hành động</th>
                     <th>Người thực hiện</th>
+                    <th>Địa chỉ IP</th>
                     <th>Mã HĐ</th>
                     <th class="pe-4">Chi tiết</th>
                 </tr>
@@ -72,7 +73,7 @@
                 @if (Model.Logs.Count == 0)
                 {
                     <tr>
-                        <td colspan="5" class="text-center py-5 text-muted">Không có bản ghi nhật ký nào phù hợp.</td>
+                        <td colspan="6" class="text-center py-5 text-muted">Không có bản ghi nhật ký nào phù hợp.</td>
                     </tr>
                 }
                 else
@@ -82,8 +83,10 @@
                         var badgeClass = log.Action switch
                         {
                             "Sign" => "bg-success",
-                            "TamperDetected" => "bg-danger",
+                            "VerifyFailed" or "TamperDetected" => "bg-danger",
                             "Delete" => "bg-danger",
+                            "Reject" => "bg-warning text-dark",
+                            "SendForSignature" => "bg-primary",
                             "Cancel" => "bg-dark",
                             "Create" => "bg-primary",
                             "Register" => "bg-info text-dark",
@@ -92,7 +95,7 @@
                             _ => "bg-secondary"
                         };
 
-                        <tr class="@(log.Action == "TamperDetected" ? "table-danger" : "")">
+                        <tr class="@(log.Action is "VerifyFailed" or "TamperDetected" ? "table-danger" : "")">
                             <td class="ps-4 text-nowrap text-muted">@log.Timestamp.ToString("dd/MM/yyyy HH:mm:ss")</td>
                             <td><span class="badge @badgeClass">@log.Action</span></td>
                             <td>
@@ -102,6 +105,7 @@
                                     <span class="badge bg-light text-dark border ms-1">@log.UserRole</span>
                                 }
                             </td>
+                            <td class="text-nowrap"><code>@(string.IsNullOrWhiteSpace(log.IpAddress) ? "-" : log.IpAddress)</code></td>
                             <td class="text-nowrap">
                                 @if (!string.IsNullOrWhiteSpace(log.ContractId))
                                 {

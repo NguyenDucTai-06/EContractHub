@@ -3,6 +3,7 @@ using System.Text;
 using EContractHub.Data;
 using EContractHub.Models.Entities;
 using EContractHub.Models.ViewModels;
+using EContractHub.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
@@ -14,10 +15,12 @@ namespace EContractHub.Controllers;
 public class AccountController : Controller
 {
     private readonly AppDbContext _dbContext;
+    private readonly KeyProtectionService _keyProtectionService;
 
-    public AccountController(AppDbContext dbContext)
+    public AccountController(AppDbContext dbContext, KeyProtectionService keyProtectionService)
     {
         _dbContext = dbContext;
+        _keyProtectionService = keyProtectionService;
     }
 
     [HttpGet]
@@ -46,10 +49,16 @@ public class AccountController : Controller
         var user = await _dbContext.Users
             .FirstOrDefaultAsync(u => u.Email.ToLower() == normalizedEmail);
 
-        if (user == null || !DbSeeder.VerifyPassword(model.Password, user.PasswordHash))
+        if (user == null || !DbSeeder.VerifyPassword(user, model.Password, user.PasswordHash, out var needsRehash))
         {
             ModelState.AddModelError(string.Empty, "Email hoặc mật khẩu không chính xác.");
             return View(model);
+        }
+
+        // Tự động nâng cấp băm mật khẩu sang chuẩn PasswordHasher<User> nếu tài khoản đang dùng định dạng cũ
+        if (needsRehash)
+        {
+            user.PasswordHash = DbSeeder.HashPassword(user, model.Password);
         }
 
         await SignInUserAsync(user, model.RememberMe);
@@ -94,12 +103,6 @@ public class AccountController : Controller
             return View(model);
         }
 
-        if (model.Role is not ("SideA" or "SideB"))
-        {
-            ModelState.AddModelError(nameof(model.Role), "Vai trò đăng ký chỉ được chọn Bên A (SideA) hoặc Bên B (SideB).");
-            return View(model);
-        }
-
         var normalizedEmail = model.Email.Trim().ToLowerInvariant();
         var exists = await _dbContext.Users.AnyAsync(u => u.Email.ToLower() == normalizedEmail);
         if (exists)
@@ -111,18 +114,21 @@ public class AccountController : Controller
         // Tự động sinh cặp khóa RSA-2048 chuẩn XML cho tài khoản mới để ký số W3C XMLDSig
         var (publicKeyXml, privateKeyXml) = DbSeeder.GenerateRsaKeyPairXml();
 
+        // Lưu Role = "SideA" để thỏa mãn ràng buộc CK_Users_Role của Phase 1;
+        // vai trò thực tế Bên A / Bên B sẽ được xác định linh hoạt theo Email trên từng hợp đồng.
+        // PrivateKeyXml được mã hóa bằng ASP.NET Core Data Protection (IDataProtector) trước khi lưu SQL Server.
         var newUser = new User
         {
             Email = normalizedEmail,
-            PasswordHash = DbSeeder.HashPassword(model.Password),
             FullName = model.FullName.Trim(),
             OrganizationName = model.OrganizationName.Trim(),
             TaxCode = model.TaxCode.Trim(),
-            Role = model.Role,
+            Role = "SideA",
             PublicKeyXml = publicKeyXml,
-            PrivateKeyXml = privateKeyXml,
+            PrivateKeyXml = _keyProtectionService.Protect(privateKeyXml),
             CreatedAt = DateTime.UtcNow
         };
+        newUser.PasswordHash = DbSeeder.HashPassword(newUser, model.Password);
 
         _dbContext.Users.Add(newUser);
         await _dbContext.SaveChangesAsync();
@@ -131,7 +137,7 @@ public class AccountController : Controller
         {
             UserId = newUser.UserId,
             Action = "Register",
-            Details = $"Đăng ký tài khoản mới {newUser.Email} ({newUser.Role} - {newUser.OrganizationName}) và tự động cấp cặp khóa RSA-2048.",
+            Details = $"Đăng ký tài khoản doanh nghiệp mới {newUser.Email} ({newUser.OrganizationName}) và tự động cấp cặp khóa RSA-2048.",
             IpAddress = HttpContext.Connection.RemoteIpAddress?.ToString(),
             Timestamp = DateTime.UtcNow
         });
@@ -229,13 +235,13 @@ public class AccountController : Controller
             return RedirectToAction(nameof(Login));
         }
 
-        if (!DbSeeder.VerifyPassword(model.CurrentPassword, user.PasswordHash))
+        if (!DbSeeder.VerifyPassword(user, model.CurrentPassword, user.PasswordHash, out _))
         {
             TempData["ErrorMessage"] = "Mật khẩu hiện tại không chính xác.";
             return RedirectToAction(nameof(Profile));
         }
 
-        user.PasswordHash = DbSeeder.HashPassword(model.NewPassword);
+        user.PasswordHash = DbSeeder.HashPassword(user, model.NewPassword);
         _dbContext.AuditLogs.Add(new AuditLog
         {
             UserId = user.UserId,

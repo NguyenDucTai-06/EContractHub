@@ -1,6 +1,8 @@
 using EContractHub.Data;
 using EContractHub.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 
 namespace EContractHub
@@ -14,11 +16,19 @@ namespace EContractHub
             // Add services to the container.
             builder.Services.AddControllersWithViews();
 
+            // Đăng ký ASP.NET Core Data Protection (lưu khóa bền vững tại Storage/Keys/ để mã hóa PrivateKeyXml)
+            var keysDir = new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "Storage", "Keys"));
+            Directory.CreateDirectory(keysDir.FullName);
+            builder.Services.AddDataProtection()
+                .PersistKeysToFileSystem(keysDir)
+                .SetApplicationName("EContractHub");
+
             // Đăng ký AppDbContext với SQL Server
             builder.Services.AddDbContext<AppDbContext>(options =>
                 options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
-            // Đăng ký các XML Services cốt lõi
+            // Đăng ký các XML & Security Services cốt lõi
+            builder.Services.AddSingleton<KeyProtectionService>();
             builder.Services.AddSingleton<XmlValidationService>();
             builder.Services.AddScoped<XmlContractService>();
             builder.Services.AddScoped<XmlSignatureService>();
@@ -68,14 +78,36 @@ namespace EContractHub
 
             var app = builder.Build();
 
-            // Tự động tạo Database EContractHubDB và seed 3 tài khoản mẫu khi khởi động app
+            // Tự động tạo Database EContractHubDB, đồng bộ constraint & mã hóa PrivateKeyXml khi khởi động app
             DbSeeder.Seed(app.Services);
 
-            // Configure the HTTP request pipeline.
+            // Global Exception Handling thân thiện cho cả API (JSON) và MVC (trang tiếng Việt)
+            app.UseExceptionHandler(errorApp =>
+            {
+                errorApp.Run(async context =>
+                {
+                    var exceptionFeature = context.Features.Get<IExceptionHandlerPathFeature>();
+                    var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("GlobalExceptionHandler");
+                    if (exceptionFeature?.Error != null)
+                    {
+                        logger.LogError(exceptionFeature.Error, "Lỗi không mong muốn tại {Path}", exceptionFeature.Path);
+                    }
+
+                    if (context.Request.Path.StartsWithSegments("/api"))
+                    {
+                        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+                        context.Response.ContentType = "application/json; charset=utf-8";
+                        await context.Response.WriteAsync("{\"success\":false,\"message\":\"Đã xảy ra lỗi hệ thống ngoài ý muốn. Vui lòng thử lại sau hoặc liên hệ quản trị viên.\"}");
+                    }
+                    else
+                    {
+                        context.Response.Redirect("/Home/Error");
+                    }
+                });
+            });
+
             if (!app.Environment.IsDevelopment())
             {
-                app.UseExceptionHandler("/Home/Error");
-                // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
                 app.UseHsts();
             }
 

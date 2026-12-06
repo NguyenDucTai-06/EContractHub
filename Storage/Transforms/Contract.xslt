@@ -463,6 +463,18 @@
               background: #ffffff;
               padding: 0;
               margin: 0;
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
+            }
+
+            .valid-seal,
+            .tamper-banner,
+            .sig-box-valid,
+            .sig-box-tampered,
+            .summary-box,
+            .clauses-table th {
+              -webkit-print-color-adjust: exact;
+              print-color-adjust: exact;
             }
 
             .no-print {
@@ -558,7 +570,9 @@
                 <div class="summary-cell">
                   <div class="summary-label">Ngày hiệu lực</div>
                   <div class="summary-value">
-                    <xsl:value-of select="c:Metadata/c:EffectiveDate" />
+                    <xsl:call-template name="format-vi-date">
+                      <xsl:with-param name="isoDate" select="c:Metadata/c:EffectiveDate" />
+                    </xsl:call-template>
                   </div>
                 </div>
                 <div class="summary-cell">
@@ -566,7 +580,9 @@
                   <div class="summary-value">
                     <xsl:choose>
                       <xsl:when test="string-length(normalize-space(c:Metadata/c:ExpirationDate)) &gt; 0">
-                        <xsl:value-of select="c:Metadata/c:ExpirationDate" />
+                        <xsl:call-template name="format-vi-date">
+                          <xsl:with-param name="isoDate" select="c:Metadata/c:ExpirationDate" />
+                        </xsl:call-template>
                       </xsl:when>
                       <xsl:otherwise>Không xác định</xsl:otherwise>
                     </xsl:choose>
@@ -734,7 +750,11 @@
               <div class="sig-status-badge">&#10006; CHỮ KÝ KHÔNG HỢP LỆ (BỊ GIẢ MẠO)</div>
               <div><strong>Người ký:</strong>&#160;<xsl:value-of select="$info/@FullName" /></div>
               <div><strong>Email:</strong>&#160;<xsl:value-of select="$info/@Email" /></div>
-              <div><strong>Thời điểm ký:</strong>&#160;<xsl:value-of select="$info/@SignedAt" /></div>
+              <div><strong>Thời điểm ký:</strong>&#160;
+                <xsl:call-template name="format-vi-datetime">
+                  <xsl:with-param name="isoDateTime" select="$info/@SignedAt" />
+                </xsl:call-template>
+              </div>
             </div>
           </xsl:when>
           <xsl:otherwise>
@@ -742,7 +762,11 @@
               <div class="sig-status-badge">&#10004; ĐÃ KÝ SỐ HỢP LỆ (RSA-SHA256)</div>
               <div><strong>Người ký:</strong>&#160;<xsl:value-of select="$info/@FullName" /></div>
               <div><strong>Email:</strong>&#160;<xsl:value-of select="$info/@Email" /></div>
-              <div><strong>Thời điểm ký:</strong>&#160;<xsl:value-of select="$info/@SignedAt" /></div>
+              <div><strong>Thời điểm ký:</strong>&#160;
+                <xsl:call-template name="format-vi-datetime">
+                  <xsl:with-param name="isoDateTime" select="$info/@SignedAt" />
+                </xsl:call-template>
+              </div>
             </div>
           </xsl:otherwise>
         </xsl:choose>
@@ -751,6 +775,32 @@
         <div class="sig-box-pending">
           Chưa có chữ ký số
         </div>
+      </xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
+  <!-- Định dạng ngày YYYY-MM-DD -> DD/MM/YYYY -->
+  <xsl:template name="format-vi-date">
+    <xsl:param name="isoDate" />
+    <xsl:choose>
+      <xsl:when test="string-length(normalize-space($isoDate)) &gt;= 10">
+        <xsl:value-of select="concat(substring($isoDate, 9, 2), '/', substring($isoDate, 6, 2), '/', substring($isoDate, 1, 4))" />
+      </xsl:when>
+      <xsl:otherwise>
+        <xsl:value-of select="$isoDate" />
+      </xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
+  <!-- Định dạng ngày giờ ISO-8601 YYYY-MM-DDTHH:mm:ssZ -> DD/MM/YYYY HH:mm:ss UTC -->
+  <xsl:template name="format-vi-datetime">
+    <xsl:param name="isoDateTime" />
+    <xsl:choose>
+      <xsl:when test="string-length(normalize-space($isoDateTime)) &gt;= 19">
+        <xsl:value-of select="concat(substring($isoDateTime, 9, 2), '/', substring($isoDateTime, 6, 2), '/', substring($isoDateTime, 1, 4), ' ', substring($isoDateTime, 12, 8), ' UTC')" />
+      </xsl:when>
+      <xsl:otherwise>
+        <xsl:value-of select="$isoDateTime" />
       </xsl:otherwise>
     </xsl:choose>
   </xsl:template>

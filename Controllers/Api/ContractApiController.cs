@@ -220,7 +220,9 @@ public class ContractApiController : ControllerBase
             {
                 "Signed" => "Đã ký số hợp lệ",
                 "PartiallySigned" => "Đã ký 1 bên",
+                "PendingSign" => "Đã gửi ký (khóa sửa)",
                 "Pending" => "Chờ ký",
+                "Rejected" => "Bị từ chối",
                 "Draft" => "Bản nháp",
                 "Tampered" => "Cảnh báo bị giả mạo",
                 "Cancelled" => "Đã hủy",

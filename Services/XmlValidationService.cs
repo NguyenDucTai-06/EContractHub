@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
 using System.Xml.Schema;
@@ -52,7 +53,12 @@ public class XmlValidationService
         }
 
         using var stringReader = new StringReader(xmlContent);
-        return ValidateWithTextReader(stringReader);
+        result = ValidateWithTextReader(stringReader);
+        if (result.IsValid)
+        {
+            ValidateLogicalDateRules(xmlContent, result);
+        }
+        return result;
     }
 
     /// <summary>
@@ -75,8 +81,8 @@ public class XmlValidationService
             return result;
         }
 
-        using var streamReader = new StreamReader(filePath);
-        return ValidateWithTextReader(streamReader);
+        var xmlContent = File.ReadAllText(filePath);
+        return ValidateXmlString(xmlContent);
     }
 
     /// <summary>
@@ -105,7 +111,8 @@ public class XmlValidationService
         }
 
         using var streamReader = new StreamReader(xmlStream, leaveOpen: true);
-        var validationResult = ValidateWithTextReader(streamReader);
+        var xmlContent = streamReader.ReadToEnd();
+        var validationResult = ValidateXmlString(xmlContent);
 
         if (xmlStream.CanSeek)
         {
@@ -270,7 +277,7 @@ public class XmlValidationService
         if (rawMessage.Contains("ContractStatusType", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains(":Status'", StringComparison.OrdinalIgnoreCase))
         {
-            return $"Trạng thái hợp đồng không hợp lệ (chỉ chấp nhận Draft, Pending, PartiallySigned, Signed hoặc Cancelled). Chi tiết: {rawMessage}";
+            return $"Trạng thái hợp đồng không hợp lệ (chỉ chấp nhận Draft, Pending, PendingSign, PartiallySigned, Signed, Rejected hoặc Cancelled). Chi tiết: {rawMessage}";
         }
 
         if (rawMessage.Contains("Parties", StringComparison.OrdinalIgnoreCase)
@@ -316,5 +323,68 @@ public class XmlValidationService
         }
 
         return $"Vi phạm ràng buộc Contract.xsd: {rawMessage}";
+    }
+
+    /// <summary>
+    /// Kiểm tra ràng buộc logic ngày tháng bổ sung sau khi đạt chuẩn XSD:
+    /// 1. EffectiveDate &gt;= CreatedDate (tính theo ngày tạo hợp đồng).
+    /// 2. ExpirationDate &gt;= EffectiveDate (nếu có khai báo ngày hết hạn).
+    /// </summary>
+    private static void ValidateLogicalDateRules(string xmlContent, XmlValidationResult result)
+    {
+        try
+        {
+            var doc = XDocument.Parse(xmlContent, LoadOptions.SetLineInfo);
+            XNamespace ns = TargetNamespace;
+            var meta = doc.Root?.Element(ns + "Metadata");
+            if (meta == null) return;
+
+            var createdEl = meta.Element(ns + "CreatedAt");
+            var effectiveEl = meta.Element(ns + "EffectiveDate");
+            var expirationEl = meta.Element(ns + "ExpirationDate");
+
+            if (createdEl != null && effectiveEl != null
+                && DateTime.TryParse(createdEl.Value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var createdAt)
+                && DateTime.TryParseExact(effectiveEl.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var effectiveDate))
+            {
+                // So sánh an toàn múi giờ: lấy ngày sớm hơn giữa UTC và Local để không lỗi lệch ngày lúc nửa đêm
+                var createdMinDate = createdAt.ToUniversalTime().Date < createdAt.ToLocalTime().Date
+                    ? createdAt.ToUniversalTime().Date
+                    : createdAt.ToLocalTime().Date;
+
+                if (effectiveDate.Date < createdMinDate)
+                {
+                    var lineInfo = (IXmlLineInfo)effectiveEl;
+                    result.Errors.Add(new XmlValidationError
+                    {
+                        LineNumber = lineInfo.HasLineInfo() ? lineInfo.LineNumber : 0,
+                        LinePosition = lineInfo.HasLineInfo() ? lineInfo.LinePosition : 0,
+                        Severity = "Error",
+                        RawMessage = $"EffectiveDate ({effectiveDate:yyyy-MM-dd}) must be >= CreatedAt ({createdMinDate:yyyy-MM-dd}).",
+                        Message = $"Ngày hiệu lực ({effectiveDate:dd/MM/yyyy}) không được nhỏ hơn ngày tạo hợp đồng ({createdMinDate:dd/MM/yyyy})."
+                    });
+                }
+
+                if (expirationEl != null
+                    && !string.IsNullOrWhiteSpace(expirationEl.Value)
+                    && DateTime.TryParseExact(expirationEl.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var expirationDate)
+                    && expirationDate.Date < effectiveDate.Date)
+                {
+                    var expLine = (IXmlLineInfo)expirationEl;
+                    result.Errors.Add(new XmlValidationError
+                    {
+                        LineNumber = expLine.HasLineInfo() ? expLine.LineNumber : 0,
+                        LinePosition = expLine.HasLineInfo() ? expLine.LinePosition : 0,
+                        Severity = "Error",
+                        RawMessage = $"ExpirationDate ({expirationDate:yyyy-MM-dd}) must be >= EffectiveDate ({effectiveDate:yyyy-MM-dd}).",
+                        Message = $"Ngày hết hạn ({expirationDate:dd/MM/yyyy}) phải lớn hơn hoặc bằng ngày hiệu lực ({effectiveDate:dd/MM/yyyy})."
+                    });
+                }
+            }
+        }
+        catch
+        {
+            // Bỏ qua nếu không phân tích được ngày (đã được XSD bắt trước đó)
+        }
     }
 }

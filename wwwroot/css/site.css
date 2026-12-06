@@ -87,7 +87,7 @@ body {
   white-space: pre-line;
 }
 
-/* XML code preview */
+/* XML code preview + Syntax Highlighting */
 .xml-code-viewer {
   background: #0f172a;
   color: #e2e8f0;
@@ -95,9 +95,41 @@ body {
   padding: 1.25rem;
   font-family: Consolas, "Cascadia Code", monospace;
   font-size: 0.85rem;
-  max-height: 520px;
+  line-height: 1.55;
+  max-height: 540px;
   overflow: auto;
   white-space: pre;
+}
+
+.xml-decl {
+  color: #c084fc;
+}
+
+.xml-comment {
+  color: #64748b;
+  font-style: italic;
+}
+
+.xml-tag {
+  color: #38bdf8;
+}
+
+.xml-attr {
+  color: #fbbf24;
+}
+
+.xml-val {
+  color: #4ade80;
+}
+
+.xpath-query-box {
+  background: #0f172a;
+  color: #93c5fd;
+  font-family: Consolas, "Cascadia Code", monospace;
+  font-size: 0.8rem;
+  padding: 6px 12px;
+  border-radius: 8px;
+  word-break: break-all;
 }
 
 /* Tamper alert banner */

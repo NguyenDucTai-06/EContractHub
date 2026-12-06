@@ -252,10 +252,10 @@ public class XmlContractService
             return ContractOperationResult<ContractViewModel>.Fail($"Không tìm thấy hợp đồng '{contractId}'.");
         }
 
-        if (contract.Status is "Signed" or "Cancelled")
+        if (contract.Status is "PendingSign" or "PartiallySigned" or "Signed" or "Cancelled" or "Rejected" or "Tampered")
         {
             return ContractOperationResult<ContractViewModel>.Fail(
-                $"Không thể chỉnh sửa hợp đồng đang ở trạng thái '{contract.Status}'.");
+                $"Hợp đồng đang ở trạng thái '{contract.Status}' (đã gửi ký hoặc đã khóa), không thể chỉnh sửa trực tiếp. Chỉ có thể sửa khi hợp đồng ở trạng thái Nháp (Draft).");
         }
 
         var newVersion = contract.CurrentVersion + 1;
@@ -770,6 +770,186 @@ public class XmlContractService
     }
 
     /// <summary>
+    /// Gửi hợp đồng đi ký (Draft -&gt; PendingSign): khóa cứng không cho phép chỉnh sửa nội dung cho tới khi hoàn tất ký hoặc bị từ chối trả về Draft.
+    /// </summary>
+    public async Task<ContractOperationResult<bool>> SendForSignatureAsync(
+        string contractId,
+        int userId,
+        string? ipAddress = null)
+    {
+        var contract = await _dbContext.Contracts.FirstOrDefaultAsync(c => c.ContractId == contractId);
+        if (contract == null)
+        {
+            return ContractOperationResult<bool>.Fail($"Không tìm thấy hợp đồng '{contractId}'.");
+        }
+
+        if (contract.Status is not ("Draft" or "Pending"))
+        {
+            return ContractOperationResult<bool>.Fail(
+                $"Chỉ hợp đồng ở trạng thái Nháp (Draft) mới có thể gửi đi ký (hiện tại: '{contract.Status}').");
+        }
+
+        var fullPath = ResolveFullPath(contract.XmlFilePath);
+        string? updatedHash = null;
+
+        if (File.Exists(fullPath))
+        {
+            var rawXml = await File.ReadAllTextAsync(fullPath, Encoding.UTF8);
+            var xDoc = XDocument.Parse(rawXml, LoadOptions.PreserveWhitespace);
+            var hasSignatures = xDoc.Root?
+                .Element(ContractNs + "Signatures")?
+                .Elements(XmlDsigNs + "Signature")
+                .Any() == true;
+
+            if (!hasSignatures)
+            {
+                var statusEl = xDoc.Root?.Element(ContractNs + "Metadata")?.Element(ContractNs + "Status");
+                if (statusEl != null)
+                {
+                    statusEl.Value = "PendingSign";
+                    var updatedXml = SerializeXDocument(xDoc);
+                    var validation = _validationService.ValidateXmlString(updatedXml);
+                    if (!validation.IsValid)
+                    {
+                        return ContractOperationResult<bool>.Fail(
+                            "Tệp XML hợp đồng không hợp lệ theo Contract.xsd khi chuyển trạng thái gửi ký.",
+                            validation.Errors);
+                    }
+
+                    await File.WriteAllTextAsync(fullPath, updatedXml, new UTF8Encoding(false));
+                    updatedHash = ComputeSha256(updatedXml);
+                }
+            }
+        }
+
+        var now = DateTime.UtcNow;
+        contract.Status = "PendingSign";
+        contract.UpdatedAt = now;
+
+        if (!string.IsNullOrWhiteSpace(updatedHash))
+        {
+            var curVer = await _dbContext.ContractVersions
+                .FirstOrDefaultAsync(v => v.ContractId == contractId && v.VersionNumber == contract.CurrentVersion);
+            if (curVer != null)
+            {
+                curVer.FileHashSha256 = updatedHash;
+            }
+        }
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            ContractId = contractId,
+            UserId = userId,
+            Action = "SendForSignature",
+            Details = $"Đã gửi hợp đồng {contractId} (v{contract.CurrentVersion}) đi ký (PendingSign) và khóa chỉnh sửa nội dung.",
+            IpAddress = ipAddress,
+            Timestamp = now
+        });
+
+        await _dbContext.SaveChangesAsync();
+        return ContractOperationResult<bool>.Ok(true, $"Đã gửi hợp đồng {contractId} đi ký (PendingSign) và khóa chỉnh sửa nội dung.");
+    }
+
+    /// <summary>
+    /// Bên B (hoặc bên chưa ký) từ chối ký / yêu cầu chỉnh sửa kèm lý do bắt buộc.
+    /// Mặc định returnToDraft = true: ghi rõ lý do vào AuditLogs và tự động chuyển trạng thái về Draft để Bên A chỉnh sửa tạo phiên bản mới (v2, v3...).
+    /// Nếu returnToDraft = false: chuyển sang trạng thái Rejected (từ chối hẳn).
+    /// </summary>
+    public async Task<ContractOperationResult<bool>> RejectContractAsync(
+        string contractId,
+        int userId,
+        string reason,
+        bool returnToDraft = true,
+        string? ipAddress = null)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            return ContractOperationResult<bool>.Fail("Vui lòng nhập lý do từ chối hoặc yêu cầu chỉnh sửa.");
+        }
+
+        var contract = await _dbContext.Contracts.FirstOrDefaultAsync(c => c.ContractId == contractId);
+        if (contract == null)
+        {
+            return ContractOperationResult<bool>.Fail($"Không tìm thấy hợp đồng '{contractId}'.");
+        }
+
+        if (contract.Status is not ("PendingSign" or "Pending" or "PartiallySigned"))
+        {
+            return ContractOperationResult<bool>.Fail(
+                $"Chỉ có thể từ chối / yêu cầu chỉnh sửa hợp đồng đang chờ ký (trạng thái hiện tại: '{contract.Status}').");
+        }
+
+        var targetStatus = returnToDraft ? "Draft" : "Rejected";
+        var fullPath = ResolveFullPath(contract.XmlFilePath);
+        string? updatedHash = null;
+
+        if (File.Exists(fullPath))
+        {
+            var rawXml = await File.ReadAllTextAsync(fullPath, Encoding.UTF8);
+            var xDoc = XDocument.Parse(rawXml, LoadOptions.PreserveWhitespace);
+            var hasSignatures = xDoc.Root?
+                .Element(ContractNs + "Signatures")?
+                .Elements(XmlDsigNs + "Signature")
+                .Any() == true;
+
+            // Chỉ sửa XML nếu chưa có chữ ký số; nếu đã có 1 chữ ký (PartiallySigned) thì giữ nguyên file cũ làm chứng cứ,
+            // khi Bên A sửa sẽ tự tạo phiên bản mới sạch chữ ký (v2, v3...)
+            if (!hasSignatures)
+            {
+                var statusEl = xDoc.Root?.Element(ContractNs + "Metadata")?.Element(ContractNs + "Status");
+                if (statusEl != null)
+                {
+                    statusEl.Value = targetStatus;
+                    var updatedXml = SerializeXDocument(xDoc);
+                    var validation = _validationService.ValidateXmlString(updatedXml);
+                    if (validation.IsValid)
+                    {
+                        await File.WriteAllTextAsync(fullPath, updatedXml, new UTF8Encoding(false));
+                        updatedHash = ComputeSha256(updatedXml);
+                    }
+                }
+            }
+        }
+
+        var now = DateTime.UtcNow;
+        contract.Status = targetStatus;
+        contract.UpdatedAt = now;
+
+        if (!string.IsNullOrWhiteSpace(updatedHash))
+        {
+            var curVer = await _dbContext.ContractVersions
+                .FirstOrDefaultAsync(v => v.ContractId == contractId && v.VersionNumber == contract.CurrentVersion);
+            if (curVer != null)
+            {
+                curVer.FileHashSha256 = updatedHash;
+            }
+        }
+
+        var cleanReason = reason.Trim();
+        var actionLabel = returnToDraft
+            ? $"Yêu cầu chỉnh sửa (trả về Draft để tạo phiên bản mới): {cleanReason}"
+            : $"Từ chối hẳn hợp đồng (Rejected): {cleanReason}";
+
+        _dbContext.AuditLogs.Add(new AuditLog
+        {
+            ContractId = contractId,
+            UserId = userId,
+            Action = "Reject",
+            Details = actionLabel,
+            IpAddress = ipAddress,
+            Timestamp = now
+        });
+
+        await _dbContext.SaveChangesAsync();
+
+        var successMsg = returnToDraft
+            ? $"Đã ghi nhận yêu cầu chỉnh sửa và chuyển hợp đồng {contractId} về Bản nháp (Draft) để Bên A chỉnh sửa tạo phiên bản mới."
+            : $"Đã từ chối hợp đồng {contractId} (Rejected) và lưu lý do vào Nhật ký kiểm toán.";
+
+        return ContractOperationResult<bool>.Ok(true, successMsg);
+    }
+
+    /// <summary>
     /// Hủy hợp đồng (Draft / Pending / PartiallySigned). Không cho hủy hợp đồng đã Signed hoàn tất.
     /// Nếu chưa có chữ ký số nào thì cập nhật cả &lt;Metadata&gt;&lt;Status&gt;Cancelled&lt;/Status&gt;&lt;/Metadata&gt; trong XML;
     /// nếu đã có chữ ký 1 bên thì giữ nguyên file XML để bảo toàn chứng cứ chữ ký số và cập nhật Status = Cancelled trong DB.
@@ -1026,8 +1206,9 @@ public class XmlContractService
     /// <summary>
     /// Xây dựng biểu thức XPath dùng prefix 'c' (được đăng ký trong XmlNamespaceManager).
     /// </summary>
-    private static string BuildSearchXPath(ContractSearchFilter filter)
+    public static string BuildSearchXPath(ContractSearchFilter filter)
     {
+        filter ??= new ContractSearchFilter();
         var conditions = new List<string>();
 
         if (!string.IsNullOrWhiteSpace(filter.TaxCode))
@@ -1041,6 +1222,12 @@ public class XmlContractService
         {
             var valueStr = filter.MinTotalValue.Value.ToString(CultureInfo.InvariantCulture);
             conditions.Add($"number(c:Metadata/c:TotalValue) >= {valueStr}");
+        }
+
+        if (filter.MaxTotalValue.HasValue)
+        {
+            var maxStr = filter.MaxTotalValue.Value.ToString(CultureInfo.InvariantCulture);
+            conditions.Add($"number(c:Metadata/c:TotalValue) <= {maxStr}");
         }
 
         if (!string.IsNullOrWhiteSpace(filter.Status))

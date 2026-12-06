@@ -72,7 +72,7 @@ public class AppDbContext : DbContext
             {
                 t.HasCheckConstraint("CK_Contracts_TotalValue", "[TotalValue] > 0");
                 t.HasCheckConstraint("CK_Contracts_CurrentVersion", "[CurrentVersion] >= 1");
-                t.HasCheckConstraint("CK_Contracts_Status", "[Status] IN ('Draft', 'Pending', 'PartiallySigned', 'Signed', 'Cancelled', 'Tampered')");
+                t.HasCheckConstraint("CK_Contracts_Status", "[Status] IN ('Draft', 'Pending', 'PendingSign', 'PartiallySigned', 'Signed', 'Rejected', 'Cancelled', 'Tampered')");
             });
 
             entity.HasKey(c => c.ContractId);

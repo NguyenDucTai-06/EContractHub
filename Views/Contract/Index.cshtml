@@ -111,17 +111,19 @@
     </div>
     <div class="card-body p-4">
         <form asp-action="Index" method="get" class="row g-3 align-items-end">
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold text-muted">Mã số thuế (Bên A / Bên B)</label>
-                <div class="input-group">
-                    <span class="input-group-text bg-light"><i class="bi bi-building"></i></span>
-                    <input type="text" name="TaxCode" value="@Model.Filter.TaxCode" class="form-control" placeholder="VD: 0312345678" />
-                </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-muted">Mã số thuế (A / B)</label>
+                <input type="text" name="TaxCode" value="@Model.Filter.TaxCode" class="form-control" placeholder="0312345678" />
             </div>
 
             <div class="col-md-2">
                 <label class="form-label small fw-semibold text-muted">Giá trị từ (&gt;=)</label>
-                <input type="number" step="any" min="0" name="MinTotalValue" value="@Model.Filter.MinTotalValue" class="form-control" placeholder="VD: 50000000" />
+                <input type="number" step="any" min="0" name="MinTotalValue" value="@Model.Filter.MinTotalValue" class="form-control" placeholder="50000000" />
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-muted">Giá trị đến (&lt;=)</label>
+                <input type="number" step="any" min="0" name="MaxTotalValue" value="@Model.Filter.MaxTotalValue" class="form-control" placeholder="500000000" />
             </div>
 
             <div class="col-md-2">
@@ -129,20 +131,18 @@
                 <select name="Status" class="form-select">
                     <option value="">-- Tất cả --</option>
                     <option value="Draft" selected="@(Model.Filter.Status == "Draft")">Bản nháp (Draft)</option>
-                    <option value="Pending" selected="@(Model.Filter.Status == "Pending")">Chờ ký (Pending)</option>
+                    <option value="PendingSign" selected="@(Model.Filter.Status == "PendingSign")">Đã gửi ký (PendingSign)</option>
                     <option value="PartiallySigned" selected="@(Model.Filter.Status == "PartiallySigned")">Đã ký 1 bên</option>
                     <option value="Signed" selected="@(Model.Filter.Status == "Signed")">Đã ký đủ 2 bên</option>
+                    <option value="Rejected" selected="@(Model.Filter.Status == "Rejected")">Bị từ chối (Rejected)</option>
                     <option value="Tampered" selected="@(Model.Filter.Status == "Tampered")">Bị giả mạo (Tampered)</option>
                     <option value="Cancelled" selected="@(Model.Filter.Status == "Cancelled")">Đã hủy</option>
                 </select>
             </div>
 
-            <div class="col-md-3">
-                <label class="form-label small fw-semibold text-muted">Từ khóa trong điều khoản (&lt;Clause&gt;)</label>
-                <div class="input-group">
-                    <span class="input-group-text bg-light"><i class="bi bi-file-text"></i></span>
-                    <input type="text" name="ClauseKeyword" value="@Model.Filter.ClauseKeyword" class="form-control" placeholder="VD: thanh toán, bảo mật..." />
-                </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-muted">Từ khóa &lt;Clause&gt;</label>
+                <input type="text" name="ClauseKeyword" value="@Model.Filter.ClauseKeyword" class="form-control" placeholder="thanh toán, bảo mật..." />
             </div>
 
             <div class="col-md-2 d-flex gap-2">
@@ -157,6 +157,15 @@
                 }
             </div>
         </form>
+
+        <!-- Hiển thị câu truy vấn XPath đang thực thi (dùng XmlNamespaceManager) -->
+        <div class="mt-3 pt-3 border-top d-flex flex-wrap align-items-center gap-2">
+            <span class="badge bg-dark rounded-pill"
+                  title="NamespaceManager gắn prefix c -> http://econtracthub.vn/schema/v1">
+                <i class="bi bi-code-square text-info me-1"></i>XPath đang thực thi
+            </span>
+            <code class="xpath-query-box flex-grow-1">@Model.ExecutedXPath</code>
+        </div>
     </div>
 </div>
 
@@ -207,7 +216,9 @@
                         {
                             "Signed" => ("bg-success", "Đã ký hợp lệ", "bi-patch-check-fill"),
                             "PartiallySigned" => ("bg-info text-dark", "Đã ký 1 bên", "bi-pen-fill"),
+                            "PendingSign" => ("bg-warning text-dark", "Đã gửi ký", "bi-lock-fill"),
                             "Pending" => ("bg-warning text-dark", "Chờ ký", "bi-hourglass-split"),
+                            "Rejected" => ("bg-danger bg-opacity-75", "Bị từ chối", "bi-hand-thumbs-down-fill"),
                             "Tampered" => ("bg-danger", "Bị giả mạo!", "bi-exclamation-triangle-fill"),
                             "Cancelled" => ("bg-dark", "Đã hủy", "bi-x-circle-fill"),
                             _ => ("bg-secondary", "Bản nháp", "bi-file-earmark-text")
@@ -253,7 +264,7 @@
                                     <a asp-action="Details" asp-route-id="@item.ContractId" class="btn btn-outline-primary" title="Xem chi tiết &amp; Ký số">
                                         <i class="bi bi-eye-fill me-1"></i>Chi tiết
                                     </a>
-                                    @if (item.Status is not ("Signed" or "Cancelled" or "Tampered"))
+                                    @if (item.Status == "Draft")
                                     {
                                         <a asp-action="Edit" asp-route-id="@item.ContractId" class="btn btn-outline-secondary" title="Chỉnh sửa (tạo phiên bản mới)">
                                             <i class="bi bi-pencil-fill"></i>

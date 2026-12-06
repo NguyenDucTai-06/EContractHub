@@ -36,14 +36,6 @@ public class RegisterViewModel
     [RegularExpression(@"^\d{10}(\d{3})?$", ErrorMessage = "Mã số thuế phải gồm đúng 10 hoặc 13 chữ số.")]
     [Display(Name = "Mã số thuế")]
     public string TaxCode { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Người dùng tự đăng ký chỉ được chọn SideA hoặc SideB (không cho tự đăng ký Admin).
-    /// </summary>
-    [Required(ErrorMessage = "Vui lòng chọn vai trò tham gia.")]
-    [RegularExpression("^(SideA|SideB)$", ErrorMessage = "Vai trò chỉ được chọn Bên A (SideA) hoặc Bên B (SideB).")]
-    [Display(Name = "Vai trò tham gia")]
-    public string Role { get; set; } = "SideA";
 }
 
 public class ProfileViewModel

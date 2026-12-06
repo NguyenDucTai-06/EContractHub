@@ -138,8 +138,10 @@
     <xs:restriction base="xs:string">
       <xs:enumeration value="Draft" />
       <xs:enumeration value="Pending" />
+      <xs:enumeration value="PendingSign" />
       <xs:enumeration value="PartiallySigned" />
       <xs:enumeration value="Signed" />
+      <xs:enumeration value="Rejected" />
       <xs:enumeration value="Cancelled" />
     </xs:restriction>
   </xs:simpleType>

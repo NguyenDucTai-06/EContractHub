@@ -41,47 +41,56 @@
     </div>
 </div>
 
-<!-- Kết quả Import (nếu vừa upload) -->
+<!-- Báo cáo chi tiết kết quả Import (hỗ trợ 1 hoặc nhiều tệp XML) -->
 @if (Model.HasImportResult)
 {
-    if (Model.ImportSuccess)
-    {
-        <div class="alert alert-success border-0 shadow-sm rounded-4 p-4 mb-4">
-            <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
-                <div class="d-flex align-items-start gap-3">
-                    <i class="bi bi-check-circle-fill fs-2 text-success"></i>
-                    <div>
-                        <h5 class="fw-bold mb-1">Import &amp; Đồng bộ XML thành công!</h5>
-                        <p class="mb-0">@Model.ImportMessage</p>
-                    </div>
+    var alertStyle = Model.FailedFileCount == 0 && Model.SuccessFileCount > 0
+        ? "alert-success"
+        : (Model.SuccessFileCount > 0 ? "alert-warning" : "alert-danger");
+
+    <div class="alert @alertStyle border-0 shadow-sm rounded-4 p-4 mb-4">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="bi @(Model.FailedFileCount == 0 && Model.SuccessFileCount > 0 ? "bi-check-circle-fill text-success" : "bi-clipboard-data-fill") fs-4"></i>
+                <div>
+                    <h5 class="fw-bold mb-0">Báo cáo kết quả Import XML &rarr; SQL Server</h5>
+                    <div class="small">@Model.ImportMessage</div>
                 </div>
-                @if (!string.IsNullOrWhiteSpace(Model.ImportedContractId))
-                {
-                    <a asp-action="Details" asp-route-id="@Model.ImportedContractId" class="btn btn-success fw-semibold">
-                        <i class="bi bi-eye-fill me-1"></i> Mở hợp đồng @Model.ImportedContractId
-                    </a>
-                }
             </div>
+            @if (Model.ImportReports.Count > 0)
+            {
+                <div class="d-flex gap-2">
+                    <span class="badge bg-success px-3 py-2 rounded-pill">Thành công: @Model.SuccessFileCount</span>
+                    <span class="badge bg-danger px-3 py-2 rounded-pill">Thất bại: @Model.FailedFileCount</span>
+                </div>
+            }
         </div>
-    }
-    else
-    {
-        <div class="alert alert-danger border-0 shadow-sm rounded-4 p-4 mb-4">
-            <div class="d-flex align-items-start gap-3">
-                <i class="bi bi-x-octagon-fill fs-2 text-danger"></i>
-                <div class="flex-grow-1">
-                    <h5 class="fw-bold mb-1">Import XML thất bại — Không đạt kiểm định Contract.xsd</h5>
-                    <p class="mb-2">@Model.ImportMessage</p>
-                    @if (Model.ValidationErrors.Count > 0)
-                    {
-                        <div class="bg-white text-dark rounded-3 p-3 border border-danger border-opacity-25">
-                            <div class="fw-semibold small text-danger mb-2">
-                                Chi tiết @Model.ValidationErrors.Count lỗi phát hiện bởi XmlValidationService:
+
+        @if (Model.ImportReports.Count > 0)
+        {
+            <div class="bg-white text-dark rounded-3 p-3 border">
+                @foreach (var rep in Model.ImportReports)
+                {
+                    <div class="pb-2 mb-2 border-bottom">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <span class="badge @(rep.Success ? "bg-success" : "bg-danger") me-2">@(rep.Success ? "THÀNH CÔNG" : "LỖI XSD")</span>
+                                <strong>@rep.FileName</strong>
+                                <span class="small text-muted ms-2">@rep.Message</span>
                             </div>
-                            <ul class="mb-0 small">
-                                @foreach (var err in Model.ValidationErrors)
+                            @if (rep.Success && !string.IsNullOrWhiteSpace(rep.ContractId))
+                            {
+                                <a asp-action="Details" asp-route-id="@rep.ContractId" class="btn btn-sm btn-outline-success py-0">
+                                    <i class="bi bi-eye-fill me-1"></i>Mở @rep.ContractId
+                                </a>
+                            }
+                        </div>
+                        @if (rep.ValidationErrors.Count > 0)
+                        {
+                            <ul class="mt-2 mb-0 small text-danger">
+                                @foreach (var err in rep.ValidationErrors)
                                 {
-                                    <li class="mb-1">
+                                    <li>
                                         @if (err.LineNumber > 0)
                                         {
                                             <span class="badge bg-danger me-1">Dòng @err.LineNumber, Cột @err.LinePosition</span>
@@ -90,12 +99,12 @@
                                     </li>
                                 }
                             </ul>
-                        </div>
-                    }
-                </div>
+                        }
+                    </div>
+                }
             </div>
-        </div>
-    }
+        }
+    </div>
 }
 
 <!-- 2 Khu vực quản trị đồng bộ -->
@@ -146,10 +155,10 @@
                     @Html.AntiForgeryToken()
 
                     <div class="mb-3">
-                        <label for="xmlFile" class="form-label fw-semibold small">Chọn tệp hợp đồng (.xml)</label>
-                        <input type="file" name="xmlFile" id="xmlFile" accept=".xml,application/xml,text/xml" class="form-control form-control-lg" required />
+                        <label for="xmlFiles" class="form-label fw-semibold small">Chọn 1 hoặc nhiều tệp hợp đồng (.xml)</label>
+                        <input type="file" name="xmlFiles" id="xmlFiles" accept=".xml,application/xml,text/xml" class="form-control form-control-lg" multiple required />
                         <div class="form-text">
-                            Namespace bắt buộc: <code>http://econtracthub.vn/schema/v1</code>. Chữ ký W3C XMLDSig (nếu có) được bảo toàn nguyên vẹn.
+                            Hỗ trợ tải lên hàng loạt nhiều tệp <code>.xml</code>. Mỗi tệp đều qua kiểm định <code>Contract.xsd</code> và có báo cáo chi tiết từng dòng lỗi.
                         </div>
                     </div>
 

@@ -10,6 +10,7 @@ public class ContractDashboardViewModel
 
     public ContractSearchFilter Filter { get; set; } = new();
     public bool IsFiltered { get; set; }
+    public string ExecutedXPath { get; set; } = "/c:Contract";
     public List<ContractViewModel> Contracts { get; set; } = new();
 }
 
@@ -41,9 +42,29 @@ public class ContractDetailsViewModel
 
     public string CurrentUserRole { get; set; } = string.Empty;
     public string CurrentUserEmail { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Vai trò ký thực tế của user trên hợp đồng này: "SideA", "SideB" hoặc "" (không phải bên ký).
+    /// </summary>
+    public string CurrentUserSigningSide { get; set; } = string.Empty;
+
     public bool CanCurrentUserSign { get; set; }
     public bool CanEdit { get; set; }
+    public bool CanSendForSignature { get; set; }
+    public bool CanReject { get; set; }
     public bool CanCancel { get; set; }
+
+    public string? LastRejectDetails { get; set; }
+    public DateTime? LastRejectTime { get; set; }
+}
+
+public class XmlImportFileReportItem
+{
+    public string FileName { get; set; } = string.Empty;
+    public bool Success { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public string? ContractId { get; set; }
+    public List<XmlValidationError> ValidationErrors { get; set; } = new();
 }
 
 public class XmlSyncViewModel
@@ -57,4 +78,8 @@ public class XmlSyncViewModel
     public string? ImportMessage { get; set; }
     public string? ImportedContractId { get; set; }
     public List<XmlValidationError> ValidationErrors { get; set; } = new();
+
+    public int SuccessFileCount => ImportReports.Count(r => r.Success);
+    public int FailedFileCount => ImportReports.Count(r => !r.Success);
+    public List<XmlImportFileReportItem> ImportReports { get; set; } = new();
 }

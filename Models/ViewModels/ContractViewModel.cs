@@ -110,6 +110,9 @@ public class ContractSearchFilter
     [Display(Name = "Giá trị hợp đồng từ")]
     public decimal? MinTotalValue { get; set; }
 
+    [Display(Name = "Giá trị hợp đồng đến")]
+    public decimal? MaxTotalValue { get; set; }
+
     [Display(Name = "Trạng thái")]
     public string? Status { get; set; }
 

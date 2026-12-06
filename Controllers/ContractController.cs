@@ -52,8 +52,11 @@ public class ContractController : Controller
 
         var isFiltered = !string.IsNullOrWhiteSpace(filter.TaxCode)
                          || filter.MinTotalValue.HasValue
+                         || filter.MaxTotalValue.HasValue
                          || !string.IsNullOrWhiteSpace(filter.Status)
                          || !string.IsNullOrWhiteSpace(filter.ClauseKeyword);
+
+        var executedXPath = XmlContractService.BuildSearchXPath(filter);
 
         // Lấy toàn bộ hợp đồng mà người dùng hiện tại có quyền xem để tính đúng 5 chỉ số KPI
         var allAccessibleXml = (await _contractService.SearchContractsByXPathAsync(new ContractSearchFilter()))
@@ -75,12 +78,13 @@ public class ContractController : Controller
             matchedContracts = allAccessibleXml;
         }
         else if (!string.IsNullOrWhiteSpace(filter.Status)
-                 && filter.Status is "PartiallySigned" or "Signed" or "Tampered")
+                 && filter.Status is "PartiallySigned" or "Signed" or "Tampered" or "PendingSign" or "Rejected")
         {
             var filterNoStatus = new ContractSearchFilter
             {
                 TaxCode = filter.TaxCode,
                 MinTotalValue = filter.MinTotalValue,
+                MaxTotalValue = filter.MaxTotalValue,
                 ClauseKeyword = filter.ClauseKeyword
             };
             var xpathMatched = await _contractService.SearchContractsByXPathAsync(filterNoStatus);
@@ -113,11 +117,12 @@ public class ContractController : Controller
         {
             TotalCount = allAccessibleXml.Count,
             DraftCount = allAccessibleXml.Count(c => c.Status == "Draft"),
-            PendingCount = allAccessibleXml.Count(c => c.Status is "Pending" or "PartiallySigned"),
+            PendingCount = allAccessibleXml.Count(c => c.Status is "Pending" or "PendingSign" or "PartiallySigned"),
             SignedCount = allAccessibleXml.Count(c => c.Status == "Signed"),
             TamperedCount = allAccessibleXml.Count(c => c.Status == "Tampered"),
             Filter = filter,
             IsFiltered = isFiltered,
+            ExecutedXPath = executedXPath,
             Contracts = matchedContracts
         };
 
@@ -156,20 +161,22 @@ public class ContractController : Controller
             Phone = "0987654321"
         };
 
-        // Nếu tài khoản SideA / SideB mới đăng ký tự tạo hợp đồng -> điền sẵn thông tin của chính họ
-        if (currentUser != null && currentUser.Role == "SideA")
+        // Truyền thông tin doanh nghiệp hiện tại ra View để bấm điền nhanh vào Bên A hoặc Bên B tùy hợp đồng
+        if (currentUser != null)
+        {
+            ViewBag.CurrentUserFullName = currentUser.FullName;
+            ViewBag.CurrentUserEmail = currentUser.Email;
+            ViewBag.CurrentUserOrg = currentUser.OrganizationName ?? string.Empty;
+            ViewBag.CurrentUserTaxCode = currentUser.TaxCode ?? string.Empty;
+        }
+
+        // Mặc định điền sẵn thông tin người tạo vào Bên A nếu không phải Admin (có thể đổi sang Bên B chỉ bằng 1 click)
+        if (currentUser != null && !string.Equals(currentUser.Role, "Admin", StringComparison.OrdinalIgnoreCase))
         {
             sideA.OrganizationName = currentUser.OrganizationName ?? sideA.OrganizationName;
             sideA.TaxCode = currentUser.TaxCode ?? sideA.TaxCode;
             sideA.Representative = currentUser.FullName;
             sideA.Email = currentUser.Email;
-        }
-        else if (currentUser != null && currentUser.Role == "SideB")
-        {
-            sideB.OrganizationName = currentUser.OrganizationName ?? sideB.OrganizationName;
-            sideB.TaxCode = currentUser.TaxCode ?? sideB.TaxCode;
-            sideB.Representative = currentUser.FullName;
-            sideB.Email = currentUser.Email;
         }
 
         var model = new ContractViewModel
@@ -244,9 +251,9 @@ public class ContractController : Controller
             return Forbid();
         }
 
-        if (dbContract.Status is "Signed" or "Cancelled")
+        if (dbContract.Status != "Draft")
         {
-            TempData["ErrorMessage"] = $"Hợp đồng '{id}' đang ở trạng thái '{dbContract.Status}', không thể chỉnh sửa.";
+            TempData["ErrorMessage"] = $"Hợp đồng '{id}' đang ở trạng thái '{dbContract.Status}' (đã gửi ký hoặc khóa), không thể chỉnh sửa. Chỉ hợp đồng ở trạng thái Nháp (Draft) mới được phép chỉnh sửa.";
             return RedirectToAction(nameof(Details), new { id });
         }
 
@@ -372,21 +379,34 @@ public class ContractController : Controller
             })
             .ToListAsync();
 
-        // Kiểm tra đúng chủ sở hữu bên ký trước khi bật nút Ký số
-        bool matchesSideA = currentRole == "SideA"
-                            && ((dbContract.SideAUserId.HasValue && dbContract.SideAUserId.Value == currentUserId)
-                                || string.Equals(contractVm.SideA.Email?.Trim(), currentEmail, StringComparison.OrdinalIgnoreCase));
+        // Xác định động vai trò ký của user hiện tại trên RIÊNG hợp đồng này (dựa theo Email trong XML)
+        bool isNotAdmin = !string.Equals(currentRole, "Admin", StringComparison.OrdinalIgnoreCase);
+        bool matchesSideA = isNotAdmin
+                            && string.Equals(contractVm.SideA.Email?.Trim(), currentEmail, StringComparison.OrdinalIgnoreCase);
+        bool matchesSideB = isNotAdmin
+                            && string.Equals(contractVm.SideB.Email?.Trim(), currentEmail, StringComparison.OrdinalIgnoreCase);
 
-        bool matchesSideB = currentRole == "SideB"
-                            && ((dbContract.SideBUserId.HasValue && dbContract.SideBUserId.Value == currentUserId)
-                                || string.Equals(contractVm.SideB.Email?.Trim(), currentEmail, StringComparison.OrdinalIgnoreCase));
+        string signingSide = (matchesSideA && !matchesSideB) ? "SideA"
+                           : (matchesSideB && !matchesSideA) ? "SideB"
+                           : string.Empty;
 
         bool canSign = !verification.IsTampered
-                       && contractVm.Status != "Cancelled"
-                       && ((matchesSideA && !verification.IsSideASigned)
-                           || (matchesSideB && !verification.IsSideBSigned));
+                       && contractVm.Status is not ("Cancelled" or "Rejected")
+                       && ((signingSide == "SideA" && !verification.IsSideASigned)
+                           || (signingSide == "SideB" && !verification.IsSideBSigned));
 
         bool isOwnerOrAdmin = IsAdminOrCreator(dbContract.CreatedByUserId);
+        bool canSendForSignature = isOwnerOrAdmin
+                                   && !verification.IsTampered
+                                   && contractVm.Status is ("Draft" or "Pending");
+
+        bool canReject = !verification.IsTampered
+                         && contractVm.Status is ("PendingSign" or "Pending" or "PartiallySigned")
+                         && (signingSide == "SideB"
+                             || (signingSide == "SideA" && !verification.IsSideASigned)
+                             || string.Equals(currentRole, "Admin", StringComparison.OrdinalIgnoreCase));
+
+        var latestRejectLog = auditLogs.FirstOrDefault(a => a.Action == "Reject");
 
         var vm = new ContractDetailsViewModel
         {
@@ -396,9 +416,14 @@ public class ContractController : Controller
             AuditLogs = auditLogs,
             CurrentUserRole = currentRole,
             CurrentUserEmail = currentEmail,
+            CurrentUserSigningSide = signingSide,
             CanCurrentUserSign = canSign,
-            CanEdit = isOwnerOrAdmin && contractVm.Status is not ("Signed" or "Cancelled" or "Tampered"),
-            CanCancel = isOwnerOrAdmin && contractVm.Status is not ("Signed" or "Cancelled")
+            CanEdit = isOwnerOrAdmin && contractVm.Status == "Draft",
+            CanSendForSignature = canSendForSignature,
+            CanReject = canReject,
+            CanCancel = isOwnerOrAdmin && contractVm.Status is not ("Signed" or "Cancelled"),
+            LastRejectDetails = latestRejectLog?.Details,
+            LastRejectTime = latestRejectLog?.Timestamp
         };
 
         return View(vm);
@@ -484,6 +509,79 @@ public class ContractController : Controller
 
         var bytes = await System.IO.File.ReadAllBytesAsync(fullPath);
         return File(bytes, "application/xml", Path.GetFileName(fullPath));
+    }
+
+    /// <summary>
+    /// Gửi hợp đồng đi ký (Draft -&gt; PendingSign) và khóa chỉnh sửa nội dung.
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SendForSignature(string id)
+    {
+        var dbContract = await _dbContext.Contracts.AsNoTracking().FirstOrDefaultAsync(c => c.ContractId == id);
+        if (dbContract == null)
+        {
+            return NotFound();
+        }
+
+        if (!IsAdminOrCreator(dbContract.CreatedByUserId))
+        {
+            return Forbid();
+        }
+
+        var result = await _contractService.SendForSignatureAsync(
+            id,
+            GetCurrentUserId(),
+            HttpContext.Connection.RemoteIpAddress?.ToString());
+
+        if (result.Success)
+        {
+            TempData["SuccessMessage"] = result.Message;
+        }
+        else
+        {
+            TempData["ErrorMessage"] = result.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
+    }
+
+    /// <summary>
+    /// Bên B (hoặc bên chưa ký) từ chối ký / yêu cầu chỉnh sửa kèm lý do (ghi AuditLogs và chuyển về Draft để tạo V2, V3 hoặc Rejected).
+    /// </summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reject(string id, string reason, bool returnToDraft = true)
+    {
+        var dbContract = await _dbContext.Contracts.AsNoTracking().FirstOrDefaultAsync(c => c.ContractId == id);
+        if (dbContract == null)
+        {
+            return NotFound();
+        }
+
+        var contractVm = await _contractService.GetContractDetailAsync(id);
+        if (!XmlContractService.CanUserAccessContract(dbContract, contractVm, GetCurrentUserId(), GetCurrentUserRole(), GetCurrentUserEmail()))
+        {
+            return Forbid();
+        }
+
+        var result = await _contractService.RejectContractAsync(
+            id,
+            GetCurrentUserId(),
+            reason,
+            returnToDraft,
+            HttpContext.Connection.RemoteIpAddress?.ToString());
+
+        if (result.Success)
+        {
+            TempData["SuccessMessage"] = result.Message;
+        }
+        else
+        {
+            TempData["ErrorMessage"] = result.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     /// <summary>
@@ -646,42 +744,81 @@ public class ContractController : Controller
     }
 
     /// <summary>
-    /// Nhận file XML upload từ ngoài -&gt; Validate Contract.xsd -&gt; Lưu &amp; đồng bộ vào SQL Server (Admin).
+    /// Nhận 1 hoặc nhiều file XML upload từ ngoài -&gt; Validate Contract.xsd từng tệp -&gt; Lưu &amp; đồng bộ vào SQL Server
+    /// kèm báo cáo chi tiết số lượng thành công / thất bại và dòng lỗi XSD (Admin).
     /// </summary>
     [HttpPost]
     [Authorize(Roles = "Admin")]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> ImportXml(IFormFile? xmlFile)
+    public async Task<IActionResult> ImportXml(List<IFormFile>? xmlFiles, IFormFile? xmlFile)
     {
+        var filesToProcess = new List<IFormFile>();
+        if (xmlFiles != null && xmlFiles.Count > 0)
+        {
+            filesToProcess.AddRange(xmlFiles);
+        }
+        else if (xmlFile != null)
+        {
+            filesToProcess.Add(xmlFile);
+        }
+
         var vm = await BuildSyncViewModelAsync();
         vm.HasImportResult = true;
 
-        if (xmlFile == null || xmlFile.Length == 0)
+        if (filesToProcess.Count == 0)
         {
             vm.ImportSuccess = false;
-            vm.ImportMessage = "Vui lòng chọn một tệp .xml hợp lệ để tải lên.";
+            vm.ImportMessage = "Vui lòng chọn ít nhất một tệp .xml hợp lệ để tải lên.";
             return View("Sync", vm);
         }
 
-        if (!Path.GetExtension(xmlFile.FileName).Equals(".xml", StringComparison.OrdinalIgnoreCase))
-        {
-            vm.ImportSuccess = false;
-            vm.ImportMessage = "Chỉ chấp nhận tệp có định dạng .xml.";
-            return View("Sync", vm);
-        }
+        var reports = new List<XmlImportFileReportItem>();
+        var currentUserId = GetCurrentUserId();
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
 
-        using var stream = xmlFile.OpenReadStream();
-        var result = await _contractService.ImportXmlToDbAsync(
-            stream,
-            GetCurrentUserId(),
-            HttpContext.Connection.RemoteIpAddress?.ToString());
+        foreach (var file in filesToProcess)
+        {
+            if (file.Length == 0)
+            {
+                reports.Add(new XmlImportFileReportItem
+                {
+                    FileName = file.FileName,
+                    Success = false,
+                    Message = "Tệp rỗng (0 byte)."
+                });
+                continue;
+            }
+
+            if (!Path.GetExtension(file.FileName).Equals(".xml", StringComparison.OrdinalIgnoreCase))
+            {
+                reports.Add(new XmlImportFileReportItem
+                {
+                    FileName = file.FileName,
+                    Success = false,
+                    Message = "Chỉ chấp nhận tệp định dạng .xml."
+                });
+                continue;
+            }
+
+            using var stream = file.OpenReadStream();
+            var result = await _contractService.ImportXmlToDbAsync(stream, currentUserId, ip);
+            reports.Add(new XmlImportFileReportItem
+            {
+                FileName = file.FileName,
+                Success = result.Success,
+                Message = result.Message,
+                ContractId = result.Data?.ContractId,
+                ValidationErrors = result.ValidationErrors
+            });
+        }
 
         vm = await BuildSyncViewModelAsync();
         vm.HasImportResult = true;
-        vm.ImportSuccess = result.Success;
-        vm.ImportMessage = result.Message;
-        vm.ImportedContractId = result.Data?.ContractId;
-        vm.ValidationErrors = result.ValidationErrors;
+        vm.ImportReports = reports;
+        vm.ImportSuccess = reports.All(r => r.Success);
+        vm.ImportedContractId = reports.FirstOrDefault(r => r.Success)?.ContractId;
+        vm.ValidationErrors = reports.SelectMany(r => r.ValidationErrors).ToList();
+        vm.ImportMessage = $"Kết quả Import {reports.Count} tệp XML: thành công {vm.SuccessFileCount} tệp, thất bại {vm.FailedFileCount} tệp.";
 
         return View("Sync", vm);
     }

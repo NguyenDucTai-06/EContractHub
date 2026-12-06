@@ -94,20 +94,8 @@
                     <div class="d-flex align-items-center gap-2">
                         @if (isAuthenticated)
                         {
-                            var roleBadgeClass = currentRole switch
-                            {
-                                "Admin" => "bg-danger",
-                                "SideA" => "bg-primary",
-                                "SideB" => "bg-success",
-                                _ => "bg-secondary"
-                            };
-                            var roleLabel = currentRole switch
-                            {
-                                "Admin" => "Admin",
-                                "SideA" => "Bên A",
-                                "SideB" => "Bên B",
-                                _ => currentRole
-                            };
+                            var roleBadgeClass = currentRole == "Admin" ? "bg-danger" : "bg-primary";
+                            var roleLabel = currentRole == "Admin" ? "Admin" : "Doanh nghiệp";
 
                             <a asp-controller="Account" asp-action="Profile"
                                class="user-pill d-flex align-items-center gap-2 px-3 py-1 rounded-pill text-white text-decoration-none"
@@ -177,9 +165,50 @@
         </div>
     </footer>
 
+    <!-- Bootstrap 5 Toast Container -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3" id="appToastContainer" style="z-index: 1090;"></div>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script>
+        function showAppToast(message, type = 'success') {
+            const container = document.getElementById('appToastContainer');
+            if (!container || !message) return;
+
+            const bgClass = type === 'danger' ? 'text-bg-danger'
+                : (type === 'warning' ? 'text-bg-warning'
+                : (type === 'info' ? 'text-bg-primary' : 'text-bg-success'));
+            const iconClass = type === 'danger' ? 'bi-exclamation-octagon-fill'
+                : (type === 'warning' ? 'bi-exclamation-triangle-fill'
+                : 'bi-check-circle-fill');
+
+            const toastEl = document.createElement('div');
+            toastEl.className = `toast align-items-center ${bgClass} border-0 shadow-lg rounded-3`;
+            toastEl.setAttribute('role', 'alert');
+            toastEl.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body d-flex align-items-center gap-2">
+                        <i class="bi ${iconClass}"></i>
+                        <span></span>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Đóng"></button>
+                </div>`;
+            toastEl.querySelector('span').textContent = message;
+            container.appendChild(toastEl);
+
+            const toast = new bootstrap.Toast(toastEl, { delay: 4500 });
+            toast.show();
+            toastEl.addEventListener('hidden.bs.toast', () => toastEl.remove());
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const successMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["SuccessMessage"]?.ToString()));
+            const errorMsg = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(TempData["ErrorMessage"]?.ToString()));
+            if (successMsg) showAppToast(successMsg, 'success');
+            if (errorMsg) showAppToast(errorMsg, 'danger');
+        });
+    </script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
