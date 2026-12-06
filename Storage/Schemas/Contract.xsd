@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="http://econtracthub.vn/schema/v1"
+           xmlns:tns="http://econtracthub.vn/schema/v1"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <!-- Phần tử gốc của Hợp đồng Điện tử -->
+  <xs:element name="Contract" type="tns:ContractType" />
+
+  <xs:complexType name="ContractType">
+    <xs:sequence>
+      <xs:element name="Metadata" type="tns:MetadataType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Parties" type="tns:PartiesType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Clauses" type="tns:ClausesType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Signatures" type="tns:SignaturesType" minOccurs="0" maxOccurs="1" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Thông tin chung hợp đồng -->
+  <xs:complexType name="MetadataType">
+    <xs:sequence>
+      <xs:element name="ContractId" type="tns:NonEmptySingleLineType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Title" type="tns:NonEmptySingleLineType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="ContractType" type="xs:string" minOccurs="0" maxOccurs="1" />
+      <xs:element name="CreatedAt" type="xs:dateTime" minOccurs="1" maxOccurs="1" />
+      <xs:element name="EffectiveDate" type="xs:date" minOccurs="1" maxOccurs="1" />
+      <xs:element name="ExpirationDate" type="xs:date" minOccurs="0" maxOccurs="1" />
+      <xs:element name="TotalValue" type="tns:PositiveAmountType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Currency" type="tns:CurrencyType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Status" type="tns:ContractStatusType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="CurrentVersion" type="xs:positiveInteger" minOccurs="1" maxOccurs="1" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Bắt buộc đủ 2 bên tham gia ký kết: SideA và SideB -->
+  <xs:complexType name="PartiesType">
+    <xs:sequence>
+      <xs:element name="SideA" type="tns:PartyType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="SideB" type="tns:PartyType" minOccurs="1" maxOccurs="1" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="PartyType">
+    <xs:sequence>
+      <xs:element name="OrganizationName" type="tns:NonEmptySingleLineType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="TaxCode" type="tns:TaxCodeType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Representative" type="tns:NonEmptySingleLineType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Position" type="xs:string" minOccurs="0" maxOccurs="1" />
+      <xs:element name="Address" type="tns:NonEmptyTextType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Email" type="tns:EmailType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Phone" type="tns:PhoneType" minOccurs="0" maxOccurs="1" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Danh sách điều khoản: bắt buộc ít nhất 1 điều khoản -->
+  <xs:complexType name="ClausesType">
+    <xs:sequence>
+      <xs:element name="Clause" type="tns:ClauseType" minOccurs="1" maxOccurs="unbounded" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="ClauseType">
+    <xs:sequence>
+      <xs:element name="Title" type="tns:NonEmptySingleLineType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="Content" type="tns:NonEmptyTextType" minOccurs="1" maxOccurs="1" />
+    </xs:sequence>
+    <xs:attribute name="order" type="xs:positiveInteger" use="required" />
+    <xs:attribute name="id" type="xs:string" use="optional" />
+  </xs:complexType>
+
+  <!-- Vùng chứa chữ ký số chuẩn W3C XMLDSig (SignedXml) -->
+  <xs:complexType name="SignaturesType">
+    <xs:sequence>
+      <xs:any namespace="http://www.w3.org/2000/09/xmldsig#"
+              processContents="skip"
+              minOccurs="0"
+              maxOccurs="unbounded" />
+    </xs:sequence>
+  </xs:complexType>
+
+  <!-- Các kiểu dữ liệu ràng buộc -->
+  <xs:simpleType name="NonEmptySingleLineType">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1" />
+      <xs:pattern value=".*\S.*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="NonEmptyTextType">
+    <xs:restriction base="xs:string">
+      <xs:minLength value="1" />
+      <xs:pattern value="[\s\S]*\S[\s\S]*" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Mã số thuế Việt Nam: đúng 10 chữ số hoặc 13 chữ số -->
+  <xs:simpleType name="TaxCodeType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9]{10}([0-9]{3})?" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Địa chỉ Email hợp lệ -->
+  <xs:simpleType name="EmailType">
+    <xs:restriction base="xs:string">
+      <xs:maxLength value="255" />
+      <xs:pattern value="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Số điện thoại tùy chọn -->
+  <xs:simpleType name="PhoneType">
+    <xs:restriction base="xs:string">
+      <xs:pattern value="[0-9+\-\s()]{8,20}" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Giá trị hợp đồng phải lớn hơn 0 -->
+  <xs:simpleType name="PositiveAmountType">
+    <xs:restriction base="xs:decimal">
+      <xs:minExclusive value="0" />
+      <xs:fractionDigits value="2" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Đơn vị tiền tệ -->
+  <xs:simpleType name="CurrencyType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="VND" />
+      <xs:enumeration value="USD" />
+      <xs:enumeration value="EUR" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Trạng thái hợp đồng -->
+  <xs:simpleType name="ContractStatusType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Draft" />
+      <xs:enumeration value="Pending" />
+      <xs:enumeration value="PartiallySigned" />
+      <xs:enumeration value="Signed" />
+      <xs:enumeration value="Cancelled" />
+    </xs:restriction>
+  </xs:simpleType>
+
+</xs:schema>

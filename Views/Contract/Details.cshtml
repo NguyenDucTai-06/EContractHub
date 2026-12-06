@@ -1,0 +1,770 @@
+@model EContractHub.Models.ViewModels.ContractDetailsViewModel
+@{
+    ViewData["Title"] = $"Chi tiết hợp đồng {Model.Contract.ContractId}";
+    var c = Model.Contract;
+    var v = Model.Verification;
+    var sideASig = v.Signatures.FirstOrDefault(s => s.SignerRole.Equals("SideA", StringComparison.OrdinalIgnoreCase));
+    var sideBSig = v.Signatures.FirstOrDefault(s => s.SignerRole.Equals("SideB", StringComparison.OrdinalIgnoreCase));
+
+    var (statusBadgeClass, statusText) = c.Status switch
+    {
+        "Signed" => ("bg-success", "Đã ký số hợp lệ (2/2)"),
+        "PartiallySigned" => ("bg-info text-dark", "Đã ký 1/2 bên"),
+        "Pending" => ("bg-warning text-dark", "Chờ ký"),
+        "Tampered" => ("bg-danger", "BỊ GIẢ MẠO (TAMPERED)"),
+        "Cancelled" => ("bg-dark", "Đã hủy"),
+        _ => ("bg-secondary", "Bản nháp")
+    };
+}
+
+<!-- BANNER ĐỎ CẢNH BÁO GIẢ MẠO (tự động hiện khi IsTampered = true) -->
+@if (v.IsTampered)
+{
+    <div class="alert tamper-alert-banner p-4 mb-4 d-flex align-items-center gap-3" role="alert">
+        <i class="bi bi-shield-fill-exclamation display-5 flex-shrink-0"></i>
+        <div>
+            <h4 class="fw-bold mb-1 text-uppercase">CẢNH BÁO: HỢP ĐỒNG BỊ CHỈNH SỬA TRÁI PHÉP (TAMPERED)</h4>
+            <p class="mb-0 opacity-95">
+                Hệ thống xác thực chữ ký số <strong>W3C XMLDSig (RSA-SHA256)</strong> phát hiện tệp <code>@c.XmlFilePath</code> đã bị thay đổi nội dung sau khi ký.
+                Chữ ký điện tử không còn hợp lệ và mọi thao tác ký tiếp đã bị khóa!
+            </p>
+        </div>
+    </div>
+}
+
+<!-- Thông báo động từ Fetch API khi ký số -->
+<div id="signFeedbackBox" class="d-none mb-3"></div>
+
+<!-- Thanh tiêu đề & Nút thao tác -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div>
+                <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                    <span class="badge bg-dark px-3 py-2 rounded-pill">@c.ContractId</span>
+                    <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">Phiên bản v@(c.CurrentVersion)</span>
+                    <span id="contractStatusBadge" class="badge @statusBadgeClass px-3 py-2 rounded-pill">@statusText</span>
+                </div>
+                <h3 class="fw-bold text-dark mb-1">@c.Title</h3>
+                <div class="text-muted small">
+                    Giá trị: <strong class="text-primary fs-6">@c.TotalValue.ToString("#,##0.##") @c.Currency</strong>
+                    &nbsp;•&nbsp; Hiệu lực: <strong>@c.EffectiveDate.ToString("dd/MM/yyyy")</strong>
+                    @if (c.ExpirationDate.HasValue)
+                    {
+                        <span>&nbsp;đến <strong>@c.ExpirationDate.Value.ToString("dd/MM/yyyy")</strong></span>
+                    }
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                @if (Model.CanCurrentUserSign)
+                {
+                    <button type="button" id="btnSignContract" class="btn btn-success fw-semibold rounded-3 px-3 shadow-sm" onclick="signContractAsync('@c.ContractId')">
+                        <i class="bi bi-pen-fill me-1"></i> Ký số điện tử (@(Model.CurrentUserRole == "SideA" ? "Bên A" : "Bên B"))
+                    </button>
+                }
+
+                <a asp-action="Print" asp-route-id="@c.ContractId" target="_blank" class="btn btn-primary fw-semibold rounded-3 px-3 shadow-sm">
+                    <i class="bi bi-printer-fill me-1"></i> Xem bản in chuẩn XSLT
+                </a>
+
+                @if (Model.CanEdit)
+                {
+                    <a asp-action="Edit" asp-route-id="@c.ContractId" class="btn btn-outline-secondary fw-semibold rounded-3 px-3">
+                        <i class="bi bi-pencil-square me-1"></i> Sửa (tạo v@(c.CurrentVersion + 1))
+                    </a>
+                }
+
+                @if (Model.CanCancel)
+                {
+                    <button type="button" class="btn btn-outline-warning text-dark fw-semibold rounded-3 px-3" data-bs-toggle="modal" data-bs-target="#cancelContractModal" title="Hủy hợp đồng">
+                        <i class="bi bi-slash-circle me-1"></i> Hủy HĐ
+                    </button>
+                }
+
+                <a asp-action="DownloadXml" asp-route-id="@c.ContractId" class="btn btn-outline-dark rounded-3 px-3" title="Tải tệp XML gốc">
+                    <i class="bi bi-filetype-xml me-1"></i> Tải XML
+                </a>
+
+                @if (Model.CanCancel)
+{
+    <!-- Modal xác nhận Hủy hợp đồng -->
+    <div class="modal fade" id="cancelContractModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-warning text-dark rounded-top-4">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-slash-circle-fill me-2"></i>Xác nhận Hủy hợp đồng
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <form asp-action="Cancel" asp-route-id="@c.ContractId" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        <p class="mb-2">
+                            Chuyển hợp đồng <strong>@c.ContractId</strong> sang trạng thái <strong>Đã hủy (Cancelled)</strong>?
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Lý do hủy (tùy chọn)</label>
+                            <textarea name="reason" rows="2" class="form-control" placeholder="VD: Hai bên thống nhất tạm dừng triển khai..."></textarea>
+                        </div>
+                        <div class="alert alert-light border small mb-0">
+                            Hợp đồng đã hủy sẽ khóa không cho chỉnh sửa hay ký số thêm, nhưng vẫn lưu giữ hồ sơ và lịch sử kiểm toán.
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                        <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-warning fw-semibold px-4">
+                            <i class="bi bi-slash-circle me-1"></i> Xác nhận Hủy
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@if (User.IsInRole("Admin"))
+                {
+                    <button type="button" class="btn btn-outline-danger rounded-3 px-3" data-bs-toggle="modal" data-bs-target="#deleteDetailModal" title="Xóa hợp đồng (Admin)">
+                        <i class="bi bi-trash3-fill me-1"></i> Xóa
+                    </button>
+                }
+
+                <a asp-action="Index" class="btn btn-light border rounded-3">
+                    <i class="bi bi-arrow-left"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Trạng thái chữ ký số của Bên A và Bên B -->
+        <div class="row g-3 mt-3 pt-3 border-top">
+            <div class="col-md-6">
+                <div id="sideASigCard" class="p-3 rounded-3 border @(sideASig == null ? "bg-light" : (sideASig.IsValid ? "bg-success bg-opacity-10 border-success" : "bg-danger bg-opacity-10 border-danger"))">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold small text-uppercase text-primary">
+                            <i class="bi bi-building me-1"></i>Chữ ký số Bên A (@c.SideA.OrganizationName)
+                        </span>
+                        @if (sideASig == null)
+                        {
+                            <span class="badge bg-secondary">Chưa ký</span>
+                        }
+                        else if (sideASig.IsValid)
+                        {
+                            <span class="badge bg-success"><i class="bi bi-patch-check-fill me-1"></i>Hợp lệ (RSA-SHA256)</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger"><i class="bi bi-x-octagon-fill me-1"></i>Không hợp lệ</span>
+                        }
+                    </div>
+                    @if (sideASig != null)
+                    {
+                        <div class="small text-dark">
+                            Người ký: <strong>@sideASig.SignerName</strong> (<code>@sideASig.SignerEmail</code>)<br />
+                            Thời điểm (UTC): <strong>@(sideASig.SignedAt?.ToString("dd/MM/yyyy HH:mm:ss") ?? "-")</strong>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="small text-muted">Đang chờ tài khoản vai trò <code>SideA</code> ký xác nhận.</div>
+                    }
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div id="sideBSigCard" class="p-3 rounded-3 border @(sideBSig == null ? "bg-light" : (sideBSig.IsValid ? "bg-success bg-opacity-10 border-success" : "bg-danger bg-opacity-10 border-danger"))">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <span class="fw-bold small text-uppercase text-success">
+                            <i class="bi bi-building-check me-1"></i>Chữ ký số Bên B (@c.SideB.OrganizationName)
+                        </span>
+                        @if (sideBSig == null)
+                        {
+                            <span class="badge bg-secondary">Chưa ký</span>
+                        }
+                        else if (sideBSig.IsValid)
+                        {
+                            <span class="badge bg-success"><i class="bi bi-patch-check-fill me-1"></i>Hợp lệ (RSA-SHA256)</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger"><i class="bi bi-x-octagon-fill me-1"></i>Không hợp lệ</span>
+                        }
+                    </div>
+                    @if (sideBSig != null)
+                    {
+                        <div class="small text-dark">
+                            Người ký: <strong>@sideBSig.SignerName</strong> (<code>@sideBSig.SignerEmail</code>)<br />
+                            Thời điểm (UTC): <strong>@(sideBSig.SignedAt?.ToString("dd/MM/yyyy HH:mm:ss") ?? "-")</strong>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="small text-muted">Đang chờ tài khoản vai trò <code>SideB</code> ký xác nhận.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hệ thống Tab chi tiết -->
+<ul class="nav nav-tabs border-bottom-0 gap-1" id="contractDetailTabs" role="tablist">
+    <li class="nav-item" role="presentation">
+        <button class="nav-link active fw-semibold rounded-top-3" id="tab-content-btn" data-bs-toggle="tab" data-bs-target="#tab-content" type="button" role="tab">
+            <i class="bi bi-file-earmark-text me-1"></i> Nội dung hợp đồng
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold rounded-top-3" id="tab-diff-btn" data-bs-toggle="tab" data-bs-target="#tab-diff" type="button" role="tab">
+            <i class="bi bi-file-diff me-1"></i> So sánh phiên bản (XML Diff)
+            <span class="badge bg-primary bg-opacity-10 text-primary ms-1">@Model.Versions.Count bản</span>
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold rounded-top-3" id="tab-xml-btn" data-bs-toggle="tab" data-bs-target="#tab-xml" type="button" role="tab">
+            <i class="bi bi-code-slash me-1"></i> Mã nguồn XML gốc
+        </button>
+    </li>
+    <li class="nav-item" role="presentation">
+        <button class="nav-link fw-semibold rounded-top-3" id="tab-history-btn" data-bs-toggle="tab" data-bs-target="#tab-history" type="button" role="tab">
+            <i class="bi bi-clock-history me-1"></i> Lịch sử &amp; Audit Log
+        </button>
+    </li>
+</ul>
+
+<div class="tab-content bg-white border rounded-bottom-4 rounded-end-4 shadow-sm p-4 mb-5">
+    <!-- TAB 1: Nội dung hợp đồng -->
+    <div class="tab-pane fade show active" id="tab-content" role="tabpanel">
+        <div class="row g-4 mb-4">
+            <div class="col-lg-6">
+                <div class="border rounded-3 p-3 h-100 bg-light bg-opacity-50">
+                    <h6 class="fw-bold text-primary text-uppercase mb-3">Thông tin Bên A</h6>
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-4 text-muted">Tổ chức:</dt>
+                        <dd class="col-sm-8 fw-semibold">@c.SideA.OrganizationName</dd>
+                        <dt class="col-sm-4 text-muted">Mã số thuế:</dt>
+                        <dd class="col-sm-8"><code>@c.SideA.TaxCode</code></dd>
+                        <dt class="col-sm-4 text-muted">Đại diện:</dt>
+                        <dd class="col-sm-8">@c.SideA.Representative @(string.IsNullOrWhiteSpace(c.SideA.Position) ? "" : $"({c.SideA.Position})")</dd>
+                        <dt class="col-sm-4 text-muted">Email / ĐT:</dt>
+                        <dd class="col-sm-8">@c.SideA.Email @(string.IsNullOrWhiteSpace(c.SideA.Phone) ? "" : $"| {c.SideA.Phone}")</dd>
+                        <dt class="col-sm-4 text-muted">Địa chỉ:</dt>
+                        <dd class="col-sm-8 mb-0">@c.SideA.Address</dd>
+                    </dl>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <div class="border rounded-3 p-3 h-100 bg-light bg-opacity-50">
+                    <h6 class="fw-bold text-success text-uppercase mb-3">Thông tin Bên B</h6>
+                    <dl class="row small mb-0">
+                        <dt class="col-sm-4 text-muted">Tổ chức:</dt>
+                        <dd class="col-sm-8 fw-semibold">@c.SideB.OrganizationName</dd>
+                        <dt class="col-sm-4 text-muted">Mã số thuế:</dt>
+                        <dd class="col-sm-8"><code>@c.SideB.TaxCode</code></dd>
+                        <dt class="col-sm-4 text-muted">Đại diện:</dt>
+                        <dd class="col-sm-8">@c.SideB.Representative @(string.IsNullOrWhiteSpace(c.SideB.Position) ? "" : $"({c.SideB.Position})")</dd>
+                        <dt class="col-sm-4 text-muted">Email / ĐT:</dt>
+                        <dd class="col-sm-8">@c.SideB.Email @(string.IsNullOrWhiteSpace(c.SideB.Phone) ? "" : $"| {c.SideB.Phone}")</dd>
+                        <dt class="col-sm-4 text-muted">Địa chỉ:</dt>
+                        <dd class="col-sm-8 mb-0">@c.SideB.Address</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <h5 class="fw-bold mb-3">Danh sách Điều khoản (@c.Clauses.Count điều khoản)</h5>
+        @foreach (var clause in c.Clauses)
+        {
+            <div class="card clause-item-card border mb-3 rounded-3">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <h6 class="fw-bold text-dark mb-0">
+                            <span class="badge bg-primary me-2">Điều @clause.Order</span>@clause.Title
+                        </h6>
+                        <span class="text-muted small">ID: <code>@clause.Id</code></span>
+                    </div>
+                    <div class="text-secondary mt-2" style="white-space: pre-line;">@clause.Content</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- TAB 2: So sánh phiên bản (XML Diff) -->
+    <div class="tab-pane fade" id="tab-diff" role="tabpanel">
+        @if (Model.Versions.Count < 2)
+        {
+            <div class="alert alert-info border-0 rounded-3 d-flex align-items-center gap-2 mb-0">
+                <i class="bi bi-info-circle-fill fs-5"></i>
+                <div>
+                    Hợp đồng hiện mới có <strong>1 phiên bản (v1)</strong>. Hãy bấm <strong>Sửa</strong> để tạo phiên bản v2 trở lên rồi thực hiện so sánh XML Diff tại đây.
+                </div>
+            </div>
+        }
+        else
+        {
+            var orderedVersions = Model.Versions.OrderBy(x => x.VersionNumber).ToList();
+            var defaultV1 = orderedVersions[Math.Max(0, orderedVersions.Count - 2)].VersionNumber;
+            var defaultV2 = orderedVersions[^1].VersionNumber;
+
+            <div class="row g-3 align-items-end bg-light p-3 rounded-3 mb-4">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-muted">Phiên bản cũ (V1)</label>
+                    <select id="diffV1" class="form-select">
+                        @foreach (var ver in orderedVersions)
+                        {
+                            <option value="@ver.VersionNumber" selected="@(ver.VersionNumber == defaultV1)">
+                                Phiên bản v@(ver.VersionNumber) (@ver.CreatedAt.ToString("dd/MM/yyyy HH:mm"))
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold text-muted">Phiên bản mới (V2)</label>
+                    <select id="diffV2" class="form-select">
+                        @foreach (var ver in orderedVersions)
+                        {
+                            <option value="@ver.VersionNumber" selected="@(ver.VersionNumber == defaultV2)">
+                                Phiên bản v@(ver.VersionNumber) (@ver.CreatedAt.ToString("dd/MM/yyyy HH:mm"))
+                            </option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <button type="button" class="btn btn-primary w-100 fw-semibold" onclick="loadXmlDiff('@c.ContractId')">
+                        <i class="bi bi-intersect me-1"></i> So sánh XML Diff ngay
+                    </button>
+                </div>
+            </div>
+
+            <div id="diffResultContainer">
+                <div class="text-center text-muted py-4 small">
+                    <i class="bi bi-file-diff fs-2 d-block mb-2 opacity-50"></i>
+                    Chọn 2 phiên bản và bấm <strong>So sánh XML Diff ngay</strong> để xem chi tiết thay đổi.
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- TAB 3: Mã nguồn XML gốc -->
+    <div class="tab-pane fade" id="tab-xml" role="tabpanel">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div class="small text-muted">
+                Tệp nguồn sự thật duy nhất (Single Source of Truth): <code>@c.XmlFilePath</code>
+            </div>
+            <a asp-action="DownloadXml" asp-route-id="@c.ContractId" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-download me-1"></i> Tải tệp XML
+            </a>
+        </div>
+        <pre class="xml-code-viewer mb-0">@c.RawXml</pre>
+    </div>
+
+    <!-- TAB 4: Lịch sử phiên bản & Audit Log -->
+    <div class="tab-pane fade" id="tab-history" role="tabpanel">
+        <h6 class="fw-bold mb-3"><i class="bi bi-layers me-1 text-primary"></i>Lịch sử phiên bản XML</h6>
+        <div class="table-responsive mb-4">
+            <table class="table table-sm table-bordered align-middle small">
+                <thead class="table-light">
+                    <tr>
+                        <th>Phiên bản</th>
+                        <th>Tệp XML</th>
+                        <th>Tóm tắt thay đổi</th>
+                        <th>Người tạo</th>
+                        <th>Thời gian (UTC)</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ver in Model.Versions)
+                    {
+                        <tr>
+                            <td><span class="badge bg-primary">v@(ver.VersionNumber)</span></td>
+                            <td><code>@ver.XmlFilePath</code></td>
+                            <td>@ver.ChangeSummary</td>
+                            <td>@ver.CreatedByName</td>
+                            <td>@ver.CreatedAt.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Print" asp-route-id="@c.ContractId" asp-route-version="@ver.VersionNumber" target="_blank" class="btn btn-sm btn-outline-primary py-0 me-1" title="Xem bản in XSLT A4 phiên bản v@(ver.VersionNumber)">
+                                    <i class="bi bi-printer-fill"></i> In A4
+                                </a>
+                                <a asp-action="DownloadXml" asp-route-id="@c.ContractId" asp-route-version="@ver.VersionNumber" class="btn btn-sm btn-outline-dark py-0" title="Tải tệp XML phiên bản v@(ver.VersionNumber)">
+                                    <i class="bi bi-download"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <h6 class="fw-bold mb-3"><i class="bi bi-journal-text me-1 text-primary"></i>Nhật ký kiểm toán (Audit Logs)</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle small mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Thời gian (UTC)</th>
+                        <th>Hành động</th>
+                        <th>Người thực hiện</th>
+                        <th>Chi tiết</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in Model.AuditLogs)
+                    {
+                        var logBadge = log.Action switch
+                        {
+                            "Sign" => "bg-success",
+                            "TamperDetected" => "bg-danger",
+                            "Create" => "bg-primary",
+                            "UpdateVersion" => "bg-info text-dark",
+                            "ImportXmlToDb" => "bg-warning text-dark",
+                            _ => "bg-secondary"
+                        };
+                        <tr>
+                            <td class="text-nowrap">@log.Timestamp.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td><span class="badge @logBadge">@log.Action</span></td>
+                            <td>@log.UserEmail</td>
+                            <td>@log.Details</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (Model.CanCancel)
+{
+    <!-- Modal xác nhận Hủy hợp đồng -->
+    <div class="modal fade" id="cancelContractModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-warning text-dark rounded-top-4">
+                    <h5 class="modal-title fw-bold">
+                        <i class="bi bi-slash-circle-fill me-2"></i>Xác nhận Hủy hợp đồng
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <form asp-action="Cancel" asp-route-id="@c.ContractId" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4">
+                        <p class="mb-2">
+                            Chuyển hợp đồng <strong>@c.ContractId</strong> sang trạng thái <strong>Đã hủy (Cancelled)</strong>?
+                        </p>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Lý do hủy (tùy chọn)</label>
+                            <textarea name="reason" rows="2" class="form-control" placeholder="VD: Hai bên thống nhất tạm dừng triển khai..."></textarea>
+                        </div>
+                        <div class="alert alert-light border small mb-0">
+                            Hợp đồng đã hủy sẽ khóa không cho chỉnh sửa hay ký số thêm, nhưng vẫn lưu giữ hồ sơ và lịch sử kiểm toán.
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                        <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Đóng</button>
+                        <button type="submit" class="btn btn-warning fw-semibold px-4">
+                            <i class="bi bi-slash-circle me-1"></i> Xác nhận Hủy
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@if (User.IsInRole("Admin"))
+{
+    <!-- Modal xác nhận xóa hợp đồng (chỉ dành cho Admin) -->
+    <div class="modal fade" id="deleteDetailModal" tabindex="-1" aria-labelledby="deleteDetailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-danger text-white rounded-top-4">
+                    <h5 class="modal-title fw-bold" id="deleteDetailModalLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận xóa hợp đồng
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="mb-2">
+                        Bạn có chắc chắn muốn xóa vĩnh viễn hợp đồng <strong class="text-danger">@c.ContractId</strong>?
+                    </p>
+                    <p class="small text-muted mb-3">@c.Title</p>
+                    @if (c.Status == "Signed")
+                    {
+                        <div class="alert alert-warning small py-2 px-3 mb-3">
+                            <i class="bi bi-shield-exclamation me-1"></i>
+                            <strong>Lưu ý:</strong> Hợp đồng này đã được ký số hợp lệ bởi cả 2 bên!
+                        </div>
+                    }
+                    <div class="alert alert-light border small mb-0">
+                        Toàn bộ metadata trong <strong>SQL Server</strong> và tất cả tệp <strong>.xml</strong> các phiên bản trong <code>Storage/Contracts/</code> sẽ bị xóa vĩnh viễn.
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <form asp-action="Delete" asp-route-id="@c.ContractId" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger fw-semibold px-4">
+                            <i class="bi bi-trash3-fill me-1"></i> Xóa vĩnh viễn
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatUtcDate(isoStr) {
+            if (!isoStr) return '-';
+            const d = new Date(isoStr);
+            if (isNaN(d.getTime())) return isoStr;
+            return d.toISOString().replace('T', ' ').substring(0, 19);
+        }
+
+        // 1. Ký số điện tử qua Fetch API POST /api/contracts/{id}/sign (không reload trang)
+        async function signContractAsync(contractId) {
+            const btn = document.getElementById('btnSignContract');
+            const feedback = document.getElementById('signFeedbackBox');
+
+            btn.disabled = true;
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Đang ký số RSA-SHA256...';
+
+            try {
+                const resp = await fetch(`/api/contracts/${encodeURIComponent(contractId)}/sign`, {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json' }
+                });
+                const data = await resp.json();
+
+                if (!resp.ok || !data.success) {
+                    feedback.className = 'alert alert-danger border-0 shadow-sm rounded-3 mb-3';
+                    feedback.innerHTML = `<i class="bi bi-exclamation-octagon-fill me-2"></i><strong>Ký số thất bại:</strong> ${escapeHtml(data.message || 'Có lỗi xảy ra.')}`;
+                    btn.disabled = false;
+                    btn.innerHTML = originalHtml;
+                    return;
+                }
+
+                // Hiện thông báo thành công
+                feedback.className = 'alert alert-success border-0 shadow-sm rounded-3 mb-3';
+                feedback.innerHTML = `<i class="bi bi-patch-check-fill me-2"></i><strong>Thành công:</strong> ${escapeHtml(data.message)}`;
+
+                // Ẩn nút ký vì người dùng hiện tại đã ký xong
+                btn.remove();
+
+                // Cập nhật badge trạng thái hợp đồng
+                const statusBadge = document.getElementById('contractStatusBadge');
+                if (data.contractStatus === 'Signed') {
+                    statusBadge.className = 'badge bg-success px-3 py-2 rounded-pill';
+                    statusBadge.textContent = 'Đã ký số hợp lệ (2/2)';
+                } else if (data.contractStatus === 'PartiallySigned') {
+                    statusBadge.className = 'badge bg-info text-dark px-3 py-2 rounded-pill';
+                    statusBadge.textContent = 'Đã ký 1/2 bên';
+                }
+
+                // Cập nhật thẻ chữ ký Bên A & Bên B trực tiếp trên DOM
+                const sigs = (data.verification && data.verification.signatures) ? data.verification.signatures : [];
+                updateSignatureCard('sideASigCard', sigs.find(s => (s.signerRole || '').toLowerCase() === 'sidea'), 'Bên A', 'text-primary');
+                updateSignatureCard('sideBSigCard', sigs.find(s => (s.signerRole || '').toLowerCase() === 'sideb'), 'Bên B', 'text-success');
+            } catch (err) {
+                feedback.className = 'alert alert-danger border-0 shadow-sm rounded-3 mb-3';
+                feedback.innerHTML = `<i class="bi bi-exclamation-triangle-fill me-2"></i>Lỗi kết nối máy chủ: ${escapeHtml(err.message)}`;
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        function updateSignatureCard(cardId, sig, sideLabel, titleClass) {
+            const card = document.getElementById(cardId);
+            if (!card || !sig) return;
+
+            card.className = sig.isValid
+                ? 'p-3 rounded-3 border bg-success bg-opacity-10 border-success'
+                : 'p-3 rounded-3 border bg-danger bg-opacity-10 border-danger';
+
+            const badgeHtml = sig.isValid
+                ? '<span class="badge bg-success"><i class="bi bi-patch-check-fill me-1"></i>Hợp lệ (RSA-SHA256)</span>'
+                : '<span class="badge bg-danger"><i class="bi bi-x-octagon-fill me-1"></i>Không hợp lệ</span>';
+
+            card.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-bold small text-uppercase ${titleClass}">
+                        <i class="bi bi-building-check me-1"></i>Chữ ký số ${sideLabel}
+                    </span>
+                    ${badgeHtml}
+                </div>
+                <div class="small text-dark">
+                    Người ký: <strong>${escapeHtml(sig.signerName)}</strong> (<code>${escapeHtml(sig.signerEmail)}</code>)<br />
+                    Thời điểm (UTC): <strong>${escapeHtml(formatUtcDate(sig.signedAt))}</strong>
+                </div>`;
+        }
+
+        // 2. So sánh phiên bản XML Diff qua Fetch API GET /api/contracts/{id}/diff?v1=&v2=
+        async function loadXmlDiff(contractId) {
+            const v1 = document.getElementById('diffV1').value;
+            const v2 = document.getElementById('diffV2').value;
+            const container = document.getElementById('diffResultContainer');
+
+            container.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div><div class="small text-muted mt-2">Đang phân tích XML Diff...</div></div>';
+
+            try {
+                const resp = await fetch(`/api/contracts/${encodeURIComponent(contractId)}/diff?v1=${encodeURIComponent(v1)}&v2=${encodeURIComponent(v2)}`);
+                const data = await resp.json();
+
+                if (!resp.ok || !data.success) {
+                    container.innerHTML = `<div class="alert alert-danger">${escapeHtml(data.message || 'Không thể so sánh phiên bản.')}</div>`;
+                    return;
+                }
+
+                let html = `
+                    <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+                        <span class="fw-bold me-2">Kết quả so sánh v${data.oldVersion} &rarr; v${data.newVersion}:</span>
+                        <span class="badge bg-success">+${data.summary.added} Thêm mới</span>
+                        <span class="badge bg-warning text-dark">~${data.summary.modified} Sửa đổi</span>
+                        <span class="badge bg-danger">-${data.summary.removed} Đã xóa</span>
+                        <span class="badge bg-secondary">${data.summary.unchanged} Giữ nguyên</span>
+                    </div>`;
+
+                html += renderFieldDiffTable('Thay đổi Thông tin chung (Metadata)', data.metadataDiffs, data.oldVersion, data.newVersion);
+                html += renderFieldDiffTable('Thay đổi Bên A (SideA)', data.sideADiffs, data.oldVersion, data.newVersion);
+                html += renderFieldDiffTable('Thay đổi Bên B (SideB)', data.sideBDiffs, data.oldVersion, data.newVersion);
+                html += renderClauseDiffTable(data.clauseDiffs, data.oldVersion, data.newVersion);
+
+                container.innerHTML = html;
+            } catch (err) {
+                container.innerHTML = `<div class="alert alert-danger">Lỗi tải XML Diff: ${escapeHtml(err.message)}</div>`;
+            }
+        }
+
+        function statusBadge(status) {
+            switch (status) {
+                case 'Added': return '<span class="badge bg-success">Thêm mới</span>';
+                case 'Modified': return '<span class="badge bg-warning text-dark">Sửa đổi</span>';
+                case 'Removed': return '<span class="badge bg-danger">Đã xóa</span>';
+                default: return '<span class="badge bg-light text-muted border">Giữ nguyên</span>';
+            }
+        }
+
+        function renderFieldDiffTable(title, items, v1, v2) {
+            if (!items || items.length === 0) return '';
+            const rows = items.map(item => {
+                let rowClass = '';
+                let oldHtml = escapeHtml(item.oldValue || '—');
+                let newHtml = escapeHtml(item.newValue || '—');
+
+                if (item.status === 'Added') {
+                    rowClass = 'diff-added';
+                    oldHtml = '<span class="text-muted">—</span>';
+                    newHtml = `<strong>${newHtml}</strong>`;
+                } else if (item.status === 'Removed') {
+                    rowClass = 'diff-removed';
+                    newHtml = '<span class="text-muted">—</span>';
+                } else if (item.status === 'Modified') {
+                    oldHtml = `<span class="diff-modified-old">${oldHtml}</span>`;
+                    newHtml = `<span class="diff-modified-new">${newHtml}</span>`;
+                }
+
+                return `
+                    <tr class="${rowClass}">
+                        <td class="fw-semibold" style="width:22%">${escapeHtml(item.fieldLabel)}</td>
+                        <td style="width:14%">${statusBadge(item.status)}</td>
+                        <td style="width:32%">${oldHtml}</td>
+                        <td style="width:32%">${newHtml}</td>
+                    </tr>`;
+            }).join('');
+
+            return `
+                <h6 class="fw-bold mt-4 mb-2">${escapeHtml(title)}</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Trường dữ liệu</th>
+                                <th>Trạng thái</th>
+                                <th>Phiên bản v${v1} (Cũ)</th>
+                                <th>Phiên bản v${v2} (Mới)</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        function renderClauseDiffTable(clauses, v1, v2) {
+            if (!clauses || clauses.length === 0) return '';
+            const rows = clauses.map(cl => {
+                let detailHtml = '';
+                if (cl.status === 'Added') {
+                    detailHtml = `
+                        <div class="diff-modified-new">
+                            <strong>${escapeHtml(cl.newTitle)}</strong><br/>${escapeHtml(cl.newContent)}
+                        </div>`;
+                } else if (cl.status === 'Removed') {
+                    detailHtml = `
+                        <div class="diff-modified-old">
+                            <strong>${escapeHtml(cl.oldTitle)}</strong><br/>${escapeHtml(cl.oldContent)}
+                        </div>`;
+                } else if (cl.status === 'Modified') {
+                    detailHtml = `
+                        <div class="diff-modified-old">
+                            <span class="badge bg-danger me-1">Cũ (v${v1})</span><strong>${escapeHtml(cl.oldTitle)}</strong><br/>${escapeHtml(cl.oldContent)}
+                        </div>
+                        <div class="diff-modified-new">
+                            <span class="badge bg-success me-1">Mới (v${v2})</span><strong>${escapeHtml(cl.newTitle)}</strong><br/>${escapeHtml(cl.newContent)}
+                        </div>`;
+                } else {
+                    detailHtml = `
+                        <div class="diff-unchanged">
+                            <strong>${escapeHtml(cl.newTitle)}</strong><br/>${escapeHtml(cl.newContent)}
+                        </div>`;
+                }
+
+                return `
+                    <tr>
+                        <td class="text-nowrap" style="width:14%">
+                            <code>${escapeHtml(cl.clauseId)}</code>
+                            <div class="mt-1">${statusBadge(cl.status)}</div>
+                        </td>
+                        <td>${detailHtml}</td>
+                    </tr>`;
+            }).join('');
+
+            return `
+                <h6 class="fw-bold mt-4 mb-2">So sánh chi tiết Điều khoản (&lt;Clauses&gt;)</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Mã &amp; Trạng thái</th>
+                                <th>Nội dung so sánh (Đỏ gạch ngang: cũ/xóa • Xanh lá: mới/thêm)</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>`;
+        }
+
+        // Tự động nạp Diff ngay khi người dùng chuyển sang tab So sánh phiên bản
+        const diffTabBtn = document.getElementById('tab-diff-btn');
+        if (diffTabBtn && document.getElementById('diffV1')) {
+            let diffAutoLoaded = false;
+            diffTabBtn.addEventListener('shown.bs.tab', function () {
+                if (!diffAutoLoaded) {
+                    diffAutoLoaded = true;
+                    loadXmlDiff('@c.ContractId');
+                }
+            });
+        }
+    </script>
+}

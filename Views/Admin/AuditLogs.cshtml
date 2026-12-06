@@ -1,0 +1,124 @@
+@model EContractHub.Models.ViewModels.AdminAuditLogPageViewModel
+@{
+    ViewData["Title"] = "Nhật ký kiểm toán toàn hệ thống";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            <i class="bi bi-journal-text text-primary me-2"></i>Nhật ký kiểm toán toàn hệ thống (Audit Logs)
+        </h2>
+        <p class="text-muted small mb-0">
+            Theo dõi toàn bộ hoạt động Đăng nhập, Đăng ký, Tạo/Sửa/Hủy/Xóa hợp đồng, Ký số, Cảnh báo giả mạo và Đồng bộ DB &lt;-&gt; XML (tổng @Model.TotalCount bản ghi, hiển thị tối đa 100 bản ghi mới nhất).
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Users" class="btn btn-outline-primary rounded-3">
+            <i class="bi bi-people-fill me-1"></i> Người dùng
+        </a>
+        <a asp-controller="Contract" asp-action="Index" class="btn btn-outline-secondary rounded-3">
+            <i class="bi bi-arrow-left me-1"></i> Về Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- Thanh lọc Audit Logs -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-3 px-4">
+        <form asp-action="AuditLogs" method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted">Loại hành động</label>
+                <select name="actionFilter" class="form-select">
+                    <option value="">-- Tất cả hành động --</option>
+                    @foreach (var act in Model.AvailableActions)
+                    {
+                        <option value="@act" selected="@(Model.ActionFilter == act)">@act</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold text-muted">Tìm theo mã HĐ, Email hoặc nội dung chi tiết</label>
+                <input type="text" name="keyword" value="@Model.Keyword" class="form-control" placeholder="VD: HD-2026, admin@econtract.vn, Tamper..." />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1 fw-semibold">
+                    <i class="bi bi-funnel-fill me-1"></i> Lọc nhật ký
+                </button>
+                @if (!string.IsNullOrWhiteSpace(Model.ActionFilter) || !string.IsNullOrWhiteSpace(Model.Keyword))
+                {
+                    <a asp-action="AuditLogs" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Bảng Audit Logs -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+            <thead class="table-light text-uppercase text-muted">
+                <tr>
+                    <th class="ps-4">Thời gian (UTC)</th>
+                    <th>Hành động</th>
+                    <th>Người thực hiện</th>
+                    <th>Mã HĐ</th>
+                    <th class="pe-4">Chi tiết</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Logs.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center py-5 text-muted">Không có bản ghi nhật ký nào phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var log in Model.Logs)
+                    {
+                        var badgeClass = log.Action switch
+                        {
+                            "Sign" => "bg-success",
+                            "TamperDetected" => "bg-danger",
+                            "Delete" => "bg-danger",
+                            "Cancel" => "bg-dark",
+                            "Create" => "bg-primary",
+                            "Register" => "bg-info text-dark",
+                            "UpdateVersion" => "bg-info text-dark",
+                            "ExportDbToXml" or "ImportXmlToDb" => "bg-warning text-dark",
+                            _ => "bg-secondary"
+                        };
+
+                        <tr class="@(log.Action == "TamperDetected" ? "table-danger" : "")">
+                            <td class="ps-4 text-nowrap text-muted">@log.Timestamp.ToString("dd/MM/yyyy HH:mm:ss")</td>
+                            <td><span class="badge @badgeClass">@log.Action</span></td>
+                            <td>
+                                <span class="fw-semibold">@log.UserEmail</span>
+                                @if (!string.IsNullOrWhiteSpace(log.UserRole))
+                                {
+                                    <span class="badge bg-light text-dark border ms-1">@log.UserRole</span>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                @if (!string.IsNullOrWhiteSpace(log.ContractId))
+                                {
+                                    <a asp-controller="Contract" asp-action="Details" asp-route-id="@log.ContractId" class="fw-semibold text-decoration-none">
+                                        @log.ContractId
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="pe-4">@log.Details</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

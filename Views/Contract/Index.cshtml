@@ -1,0 +1,357 @@
+@model EContractHub.Models.ViewModels.ContractDashboardViewModel
+@{
+    ViewData["Title"] = "Bảng điều khiển Hợp đồng";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            <i class="bi bi-folder2-open text-primary me-2"></i>Quản lý Hợp đồng Điện tử
+        </h2>
+        <p class="text-muted mb-0 small">
+            Tất cả nội dung hợp đồng được lưu trữ dạng tệp XML chuẩn <code>http://econtracthub.vn/schema/v1</code> và xác thực bằng XSD &amp; W3C XMLDSig.
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Create" class="btn btn-primary rounded-3 px-3 fw-semibold shadow-sm">
+            <i class="bi bi-plus-lg me-1"></i> Tạo hợp đồng mới
+        </a>
+        @if (User.IsInRole("Admin"))
+        {
+            <a asp-action="Sync" class="btn btn-outline-dark rounded-3 px-3 fw-semibold">
+                <i class="bi bi-arrow-left-right me-1"></i> Đồng bộ DB &lt;-&gt; XML
+            </a>
+        }
+    </div>
+</div>
+
+<!-- 5 Thẻ thống kê KPI -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Tổng hợp đồng</div>
+                    <div class="fs-2 fw-bold text-dark">@Model.TotalCount</div>
+                </div>
+                <div class="kpi-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-files"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Bản nháp</div>
+                    <div class="fs-2 fw-bold text-secondary">@Model.DraftCount</div>
+                </div>
+                <div class="kpi-icon bg-secondary bg-opacity-10 text-secondary">
+                    <i class="bi bi-pencil-square"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-4 col-xl">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Chờ ký</div>
+                    <div class="fs-2 fw-bold text-warning">@Model.PendingCount</div>
+                </div>
+                <div class="kpi-icon bg-warning bg-opacity-15 text-warning">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-6 col-md-6 col-xl">
+        <div class="card kpi-card shadow-sm h-100">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Đã ký đủ 2 bên</div>
+                    <div class="fs-2 fw-bold text-success">@Model.SignedCount</div>
+                </div>
+                <div class="kpi-icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-patch-check-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-xl">
+        <div class="card kpi-card shadow-sm h-100 @(Model.TamperedCount > 0 ? "border border-danger" : "")">
+            <div class="card-body d-flex align-items-center justify-content-between">
+                <div>
+                    <div class="text-muted small fw-semibold text-uppercase">Bị giả mạo</div>
+                    <div class="fs-2 fw-bold text-danger">@Model.TamperedCount</div>
+                </div>
+                <div class="kpi-icon bg-danger bg-opacity-10 text-danger">
+                    <i class="bi bi-shield-exclamation"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Thanh Tìm kiếm nâng cao bằng XPath -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4 d-flex justify-content-between align-items-center">
+        <div class="fw-bold text-dark">
+            <i class="bi bi-search text-primary me-2"></i>Tìm kiếm nâng cao bằng XPath (truy vấn trực tiếp tệp XML)
+        </div>
+        @if (Model.IsFiltered)
+        {
+            <span class="badge bg-primary bg-opacity-10 text-primary">Đang áp dụng bộ lọc XPath</span>
+        }
+    </div>
+    <div class="card-body p-4">
+        <form asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-muted">Mã số thuế (Bên A / Bên B)</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-building"></i></span>
+                    <input type="text" name="TaxCode" value="@Model.Filter.TaxCode" class="form-control" placeholder="VD: 0312345678" />
+                </div>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-muted">Giá trị từ (&gt;=)</label>
+                <input type="number" step="any" min="0" name="MinTotalValue" value="@Model.Filter.MinTotalValue" class="form-control" placeholder="VD: 50000000" />
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold text-muted">Trạng thái</label>
+                <select name="Status" class="form-select">
+                    <option value="">-- Tất cả --</option>
+                    <option value="Draft" selected="@(Model.Filter.Status == "Draft")">Bản nháp (Draft)</option>
+                    <option value="Pending" selected="@(Model.Filter.Status == "Pending")">Chờ ký (Pending)</option>
+                    <option value="PartiallySigned" selected="@(Model.Filter.Status == "PartiallySigned")">Đã ký 1 bên</option>
+                    <option value="Signed" selected="@(Model.Filter.Status == "Signed")">Đã ký đủ 2 bên</option>
+                    <option value="Tampered" selected="@(Model.Filter.Status == "Tampered")">Bị giả mạo (Tampered)</option>
+                    <option value="Cancelled" selected="@(Model.Filter.Status == "Cancelled")">Đã hủy</option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold text-muted">Từ khóa trong điều khoản (&lt;Clause&gt;)</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light"><i class="bi bi-file-text"></i></span>
+                    <input type="text" name="ClauseKeyword" value="@Model.Filter.ClauseKeyword" class="form-control" placeholder="VD: thanh toán, bảo mật..." />
+                </div>
+            </div>
+
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1 fw-semibold">
+                    <i class="bi bi-funnel-fill me-1"></i> Lọc XPath
+                </button>
+                @if (Model.IsFiltered)
+                {
+                    <a asp-action="Index" class="btn btn-outline-secondary" title="Xóa bộ lọc">
+                        <i class="bi bi-x-lg"></i>
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Bảng danh sách hợp đồng -->
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center">
+        <span class="fw-bold">
+            Danh sách hợp đồng (@Model.Contracts.Count kết quả)
+        </span>
+        <span class="small text-muted">
+            <i class="bi bi-database-check me-1"></i>Nguồn dữ liệu: <code>Storage/Contracts/*.xml</code>
+        </span>
+    </div>
+
+    @if (Model.Contracts.Count == 0)
+    {
+        <div class="card-body text-center py-5">
+            <i class="bi bi-inbox display-4 text-muted opacity-50"></i>
+            <h5 class="mt-3 fw-semibold text-dark">Chưa có hợp đồng nào phù hợp</h5>
+            <p class="text-muted small mb-4">
+                @(Model.IsFiltered
+                    ? "Không tìm thấy tệp XML hợp đồng nào thỏa mãn điều kiện XPath hiện tại."
+                    : "Bắt đầu bằng cách tạo hợp đồng điện tử đầu tiên hoặc Import tệp XML có sẵn.")
+            </p>
+            <a asp-action="Create" class="btn btn-primary px-4">
+                <i class="bi bi-plus-circle me-1"></i> Tạo hợp đồng đầu tiên
+            </a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light small text-uppercase text-muted">
+                    <tr>
+                        <th class="ps-4">Mã HĐ / Phiên bản</th>
+                        <th>Tiêu đề &amp; Các bên tham gia</th>
+                        <th class="text-end">Giá trị hợp đồng</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-center">Chữ ký số</th>
+                        <th class="text-end pe-4">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Contracts)
+                    {
+                        var (badgeClass, statusText, statusIcon) = item.Status switch
+                        {
+                            "Signed" => ("bg-success", "Đã ký hợp lệ", "bi-patch-check-fill"),
+                            "PartiallySigned" => ("bg-info text-dark", "Đã ký 1 bên", "bi-pen-fill"),
+                            "Pending" => ("bg-warning text-dark", "Chờ ký", "bi-hourglass-split"),
+                            "Tampered" => ("bg-danger", "Bị giả mạo!", "bi-exclamation-triangle-fill"),
+                            "Cancelled" => ("bg-dark", "Đã hủy", "bi-x-circle-fill"),
+                            _ => ("bg-secondary", "Bản nháp", "bi-file-earmark-text")
+                        };
+
+                        <tr class="@(item.Status == "Tampered" ? "table-danger" : "")">
+                            <td class="ps-4">
+                                <a asp-action="Details" asp-route-id="@item.ContractId" class="fw-bold text-decoration-none">
+                                    @item.ContractId
+                                </a>
+                                <div class="mt-1">
+                                    <span class="badge bg-light text-dark border">v@(item.CurrentVersion)</span>
+                                    <span class="text-muted ms-1" style="font-size: 11px;">@item.EffectiveDate.ToString("dd/MM/yyyy")</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-semibold text-dark">@item.Title</div>
+                                <div class="small text-muted mt-1">
+                                    <span class="me-2">
+                                        <strong class="text-primary">A:</strong> @item.SideA.OrganizationName (MST: @item.SideA.TaxCode)
+                                    </span>
+                                    <br />
+                                    <span>
+                                        <strong class="text-success">B:</strong> @item.SideB.OrganizationName (MST: @item.SideB.TaxCode)
+                                    </span>
+                                </div>
+                            </td>
+                            <td class="text-end fw-bold text-nowrap">
+                                @item.TotalValue.ToString("#,##0.##") <span class="text-muted small">@item.Currency</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @badgeClass px-2 py-2 rounded-pill">
+                                    <i class="bi @statusIcon me-1"></i>@statusText
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge @(item.SignatureCount >= 2 ? "bg-success bg-opacity-10 text-success border border-success" : "bg-light text-muted border")">
+                                    <i class="bi bi-shield-lock me-1"></i>@item.SignatureCount / 2
+                                </span>
+                            </td>
+                            <td class="text-end pe-4 text-nowrap">
+                                <div class="btn-group btn-group-sm">
+                                    <a asp-action="Details" asp-route-id="@item.ContractId" class="btn btn-outline-primary" title="Xem chi tiết &amp; Ký số">
+                                        <i class="bi bi-eye-fill me-1"></i>Chi tiết
+                                    </a>
+                                    @if (item.Status is not ("Signed" or "Cancelled" or "Tampered"))
+                                    {
+                                        <a asp-action="Edit" asp-route-id="@item.ContractId" class="btn btn-outline-secondary" title="Chỉnh sửa (tạo phiên bản mới)">
+                                            <i class="bi bi-pencil-fill"></i>
+                                        </a>
+                                    }
+                                    <a asp-action="Print" asp-route-id="@item.ContractId" target="_blank" class="btn btn-outline-dark" title="Xem bản in XSLT khổ A4">
+                                        <i class="bi bi-printer-fill"></i>
+                                    </a>
+                                    @if (User.IsInRole("Admin"))
+                                    {
+                                        <button type="button"
+                                                class="btn btn-outline-danger btn-open-delete-modal"
+                                                data-contract-id="@item.ContractId"
+                                                data-contract-title="@item.Title"
+                                                data-contract-status="@item.Status"
+                                                title="Xóa hợp đồng (Admin)">
+                                            <i class="bi bi-trash3-fill"></i>
+                                        </button>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (User.IsInRole("Admin"))
+{
+    <!-- Modal xác nhận xóa hợp đồng (chỉ dành cho Admin) -->
+    <div class="modal fade" id="deleteContractModal" tabindex="-1" aria-labelledby="deleteContractModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-danger text-white rounded-top-4">
+                    <h5 class="modal-title fw-bold" id="deleteContractModalLabel">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận xóa hợp đồng
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="mb-2">
+                        Bạn có chắc chắn muốn xóa vĩnh viễn hợp đồng <strong id="delContractIdText" class="text-danger"></strong>?
+                    </p>
+                    <p class="small text-muted mb-3" id="delContractTitleText"></p>
+                    <div id="delSignedWarning" class="alert alert-warning small py-2 px-3 d-none mb-3">
+                        <i class="bi bi-shield-exclamation me-1"></i>
+                        <strong>Lưu ý:</strong> Hợp đồng này đã được ký số hoàn tất. Hãy cân nhắc kỹ trước khi xóa!
+                    </div>
+                    <div class="alert alert-light border small mb-0">
+                        Hành động này sẽ xóa cả bản ghi trong <strong>SQL Server</strong> và toàn bộ tệp <strong>.xml</strong> các phiên bản trong <code>Storage/Contracts/</code> (nhật ký AuditLog vẫn được lưu giữ).
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pt-0 px-4 pb-4">
+                    <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <form id="deleteContractForm" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-danger fw-semibold px-4">
+                            <i class="bi bi-trash3-fill me-1"></i> Xóa vĩnh viễn
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @section Scripts {
+        <script>
+            (function () {
+                const modalEl = document.getElementById('deleteContractModal');
+                const delForm = document.getElementById('deleteContractForm');
+                const idText = document.getElementById('delContractIdText');
+                const titleText = document.getElementById('delContractTitleText');
+                const signedWarn = document.getElementById('delSignedWarning');
+
+                document.addEventListener('click', function (e) {
+                    const btn = e.target.closest('.btn-open-delete-modal');
+                    if (!btn) return;
+
+                    const cid = btn.getAttribute('data-contract-id');
+                    const title = btn.getAttribute('data-contract-title');
+                    const status = btn.getAttribute('data-contract-status');
+
+                    idText.textContent = cid;
+                    titleText.textContent = title;
+                    delForm.action = `/Contract/Delete/${encodeURIComponent(cid)}`;
+
+                    if (status === 'Signed') {
+                        signedWarn.classList.remove('d-none');
+                    } else {
+                        signedWarn.classList.add('d-none');
+                    }
+
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+                });
+            })();
+        </script>
+    }
+}

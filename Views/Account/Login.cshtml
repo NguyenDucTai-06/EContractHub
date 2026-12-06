@@ -1,0 +1,167 @@
+@model EContractHub.Models.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập hệ thống";
+}
+
+<div class="row justify-content-center align-items-center py-4">
+    <div class="col-lg-10 col-xl-9">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="row g-0">
+                <!-- Cột trái: Form đăng nhập -->
+                <div class="col-md-6 p-4 p-lg-5 bg-white">
+                    <div class="mb-4">
+                        <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill bg-primary bg-opacity-10 text-primary fw-semibold small mb-3">
+                            <i class="bi bi-shield-lock-fill"></i>
+                            <span>W3C XMLDSig • XML-First</span>
+                        </div>
+                        <h3 class="fw-bold text-dark mb-1">Chào mừng trở lại</h3>
+                        <p class="text-muted small mb-0">Đăng nhập vào <strong>E-Contract Hub</strong> để quản lý &amp; ký số hợp đồng điện tử.</p>
+                    </div>
+
+                    @if (!ViewData.ModelState.IsValid)
+                    {
+                        <div class="alert alert-danger d-flex align-items-start gap-2 rounded-3 py-2 px-3 small" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+                            <div asp-validation-summary="ModelOnly" class="mb-0"></div>
+                        </div>
+                    }
+
+                    <form asp-action="Login" method="post" id="loginForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="ReturnUrl" />
+
+                        <div class="mb-3">
+                            <label asp-for="Email" class="form-label fw-semibold small"></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-muted">
+                                    <i class="bi bi-envelope"></i>
+                                </span>
+                                <input asp-for="Email" id="emailInput" class="form-control border-start-0 ps-0" placeholder="ten@doanhnghiep.vn" autocomplete="username" />
+                            </div>
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Password" class="form-label fw-semibold small"></label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-muted">
+                                    <i class="bi bi-key"></i>
+                                </span>
+                                <input asp-for="Password" id="passwordInput" class="form-control border-start-0 ps-0" placeholder="••••••" autocomplete="current-password" />
+                            </div>
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+
+                        <div class="form-check mb-4">
+                            <input asp-for="RememberMe" class="form-check-input" />
+                            <label asp-for="RememberMe" class="form-check-label small text-muted"></label>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold rounded-3 shadow-sm">
+                            <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập hệ thống
+                        </button>
+
+                        <div class="text-center mt-3 small text-muted">
+                            Chưa có tài khoản doanh nghiệp?
+                            <a asp-action="Register" class="fw-semibold text-decoration-none">Đăng ký ngay (tự cấp khóa RSA)</a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Cột phải: Bảng tài khoản demo điền nhanh -->
+                <div class="col-md-6 p-4 p-lg-5 bg-dark text-white d-flex flex-column justify-content-between" style="background: linear-gradient(145deg, #0f172a 0%, #1e3a8a 100%);">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            <div class="bg-white bg-opacity-10 rounded-3 p-2">
+                                <i class="bi bi-file-earmark-check-fill fs-4 text-info"></i>
+                            </div>
+                            <div>
+                                <h5 class="fw-bold mb-0">Tài khoản Demo sẵn có</h5>
+                                <div class="small text-white-50">Mật khẩu chung: <code class="text-warning fw-bold">123456</code> (đã cấp sẵn khóa RSA-2048)</div>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive mt-3">
+                            <table class="table table-dark table-hover align-middle mb-0 small rounded-3 overflow-hidden" style="--bs-table-bg: rgba(255,255,255,0.06); --bs-table-hover-bg: rgba(255,255,255,0.12);">
+                                <thead>
+                                    <tr class="text-white-50">
+                                        <th>Tài khoản</th>
+                                        <th>Vai trò</th>
+                                        <th class="text-end">Thao tác</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">admin@econtract.vn</div>
+                                            <div class="text-white-50" style="font-size: 11px;">Quản trị &amp; Đồng bộ XML</div>
+                                        </td>
+                                        <td><span class="badge bg-danger">Admin</span></td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" onclick="quickFill('admin@econtract.vn', '123456')">
+                                                <i class="bi bi-lightning-charge-fill text-warning"></i> Điền nhanh
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">bena@abc.vn</div>
+                                            <div class="text-white-50" style="font-size: 11px;">Công ty TNHH ABC</div>
+                                        </td>
+                                        <td><span class="badge bg-primary">SideA</span></td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" onclick="quickFill('bena@abc.vn', '123456')">
+                                                <i class="bi bi-lightning-charge-fill text-warning"></i> Điền nhanh
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="fw-semibold">benb@xyz.vn</div>
+                                            <div class="text-white-50" style="font-size: 11px;">Công ty Cổ phần XYZ</div>
+                                        </td>
+                                        <td><span class="badge bg-success">SideB</span></td>
+                                        <td class="text-end">
+                                            <button type="button" class="btn btn-sm btn-outline-light py-0 px-2" onclick="quickFill('benb@xyz.vn', '123456')">
+                                                <i class="bi bi-lightning-charge-fill text-warning"></i> Điền nhanh
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 pt-3 border-top border-white border-opacity-10 small text-white-50">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-check2-circle text-info"></i>
+                            <span>Kiểm định XSD bắt buộc theo chuẩn <code>Contract.xsd</code></span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-check2-circle text-info"></i>
+                            <span>Ký số nối tiếp RSA-SHA256 &amp; chống giả mạo tức thì</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        function quickFill(email, password) {
+            const emailEl = document.getElementById('emailInput');
+            const passEl = document.getElementById('passwordInput');
+            emailEl.value = email;
+            passEl.value = password;
+            emailEl.classList.add('is-valid');
+            passEl.classList.add('is-valid');
+            setTimeout(() => {
+                emailEl.classList.remove('is-valid');
+                passEl.classList.remove('is-valid');
+            }, 900);
+        }
+    </script>
+}

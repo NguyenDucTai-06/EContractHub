@@ -1,0 +1,185 @@
+@using System.Security.Claims
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - E-Contract Hub</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/EContractHub.styles.css" asp-append-version="true" />
+</head>
+<body class="bg-light-subtle d-flex flex-column min-vh-100">
+    @{
+        var isAuthenticated = User.Identity?.IsAuthenticated == true;
+        var currentRole = User.FindFirstValue(ClaimTypes.Role) ?? string.Empty;
+        var currentName = User.FindFirstValue(ClaimTypes.Name) ?? User.Identity?.Name ?? string.Empty;
+        var currentEmail = User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? string.Empty;
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? string.Empty;
+    }
+
+    <header class="sticky-top">
+        <nav class="navbar navbar-expand-lg navbar-dark bg-navy shadow-sm">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" asp-controller="Contract" asp-action="Index">
+                    <span class="brand-icon d-inline-flex align-items-center justify-content-center rounded-3">
+                        <i class="bi bi-file-earmark-lock2-fill"></i>
+                    </span>
+                    <span>E-Contract Hub</span>
+                </a>
+
+                <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
+                        aria-controls="mainNavbar" aria-expanded="false" aria-label="Mở menu điều hướng">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNavbar">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-lg-1">
+                        @if (isAuthenticated)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Contract" && currentAction == "Index" ? "active fw-semibold" : "")"
+                                   asp-controller="Contract" asp-action="Index">
+                                    <i class="bi bi-grid-1x2-fill me-1"></i> Trang chủ
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link @(currentController == "Contract" && currentAction == "Create" ? "active fw-semibold" : "")"
+                                   asp-controller="Contract" asp-action="Create">
+                                    <i class="bi bi-plus-circle-fill me-1"></i> Tạo hợp đồng
+                                </a>
+                            </li>
+                            @if (currentRole == "Admin")
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle @((currentController == "Admin" || (currentController == "Contract" && currentAction == "Sync")) ? "active fw-semibold" : "")"
+                                       href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-gear-fill me-1"></i> Quản trị
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-dark shadow border-0 rounded-3">
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Contract" asp-action="Sync">
+                                                <i class="bi bi-arrow-left-right me-2 text-info"></i>Đồng bộ DB &lt;-&gt; XML
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="Users">
+                                                <i class="bi bi-people-fill me-2 text-primary"></i>Quản lý người dùng &amp; Khóa RSA
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="AuditLogs">
+                                                <i class="bi bi-journal-text me-2 text-warning"></i>Nhật ký kiểm toán (Audit Logs)
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+                            }
+                        }
+                        <li class="nav-item">
+                            <a class="nav-link @(currentController == "Contract" && currentAction == "VerifyXml" ? "active fw-semibold" : "")"
+                               asp-controller="Contract" asp-action="VerifyXml">
+                                <i class="bi bi-patch-check-fill text-info me-1"></i> Xác thực XML
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="/api/contracts/rss" target="_blank" title="Mở nguồn cấp RSS 2.0 (application/xml)">
+                                <i class="bi bi-rss-fill text-warning me-1"></i> RSS Feed
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="d-flex align-items-center gap-2">
+                        @if (isAuthenticated)
+                        {
+                            var roleBadgeClass = currentRole switch
+                            {
+                                "Admin" => "bg-danger",
+                                "SideA" => "bg-primary",
+                                "SideB" => "bg-success",
+                                _ => "bg-secondary"
+                            };
+                            var roleLabel = currentRole switch
+                            {
+                                "Admin" => "Admin",
+                                "SideA" => "Bên A",
+                                "SideB" => "Bên B",
+                                _ => currentRole
+                            };
+
+                            <a asp-controller="Account" asp-action="Profile"
+                               class="user-pill d-flex align-items-center gap-2 px-3 py-1 rounded-pill text-white text-decoration-none"
+                               title="Xem Hồ sơ cá nhân &amp; Khóa công khai RSA">
+                                <i class="bi bi-person-circle fs-5 text-info"></i>
+                                <div class="lh-sm">
+                                    <div class="fw-semibold small">@currentName</div>
+                                    <div class="text-white-50" style="font-size: 11px;">@currentEmail</div>
+                                </div>
+                                <span class="badge @roleBadgeClass ms-1">@roleLabel</span>
+                            </a>
+
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                                    <i class="bi bi-box-arrow-right me-1"></i> Đăng xuất
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Register" class="btn btn-sm btn-outline-light rounded-pill px-3 fw-semibold">
+                                <i class="bi bi-person-plus me-1"></i> Đăng ký
+                            </a>
+                            <a asp-controller="Account" asp-action="Login" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">
+                                <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container py-4 flex-grow-1">
+        @if (TempData["SuccessMessage"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show shadow-sm border-0 rounded-3 d-flex align-items-center gap-2" role="alert">
+                <i class="bi bi-check-circle-fill fs-5"></i>
+                <div>@TempData["SuccessMessage"]</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0 rounded-3 d-flex align-items-center gap-2" role="alert">
+                <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+                <div>@TempData["ErrorMessage"]</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+            </div>
+        }
+
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="bg-white border-top py-3 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small text-muted">
+            <div>
+                <i class="bi bi-shield-check text-primary me-1"></i>
+                <strong>E-Contract Hub</strong> — Hệ thống Quản lý &amp; Ký kết Hợp đồng Điện tử ứng dụng XML (.NET 10)
+            </div>
+            <div>
+                XML-First • XSD Validation • W3C XMLDSig (RSA-SHA256) • XPath • XSLT A4
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

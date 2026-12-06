@@ -1,0 +1,149 @@
+@model EContractHub.Models.ViewModels.ProfileViewModel
+@{
+    ViewData["Title"] = "Hồ sơ & Khóa chữ ký số RSA";
+    var roleBadge = Model.Role switch
+    {
+        "Admin" => "bg-danger",
+        "SideA" => "bg-primary",
+        "SideB" => "bg-success",
+        _ => "bg-secondary"
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            <i class="bi bi-person-badge-fill text-primary me-2"></i>Hồ sơ cá nhân &amp; Khóa công khai RSA
+        </h2>
+        <p class="text-muted small mb-0">
+            Quản lý thông tin doanh nghiệp, mật khẩu đăng nhập và tải khóa công khai <code>PublicKey.xml</code> phục vụ xác thực chữ ký số W3C XMLDSig.
+        </p>
+    </div>
+    <a asp-controller="Contract" asp-action="Index" class="btn btn-outline-secondary rounded-3">
+        <i class="bi bi-arrow-left me-1"></i> Về Dashboard
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Cột trái: Thông tin doanh nghiệp & Đổi mật khẩu -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0"><i class="bi bi-building text-primary me-2"></i>Thông tin tài khoản</h5>
+                <span class="badge @roleBadge px-3 py-2 rounded-pill">@Model.Role</span>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="UpdateProfile" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-muted">Địa chỉ Email (tên đăng nhập)</label>
+                        <input type="text" value="@Model.Email" class="form-control bg-light" readonly />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="FullName" class="form-label small fw-semibold"></label>
+                        <input asp-for="FullName" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="OrganizationName" class="form-label small fw-semibold"></label>
+                        <input asp-for="OrganizationName" class="form-control" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="TaxCode" class="form-label small fw-semibold">Mã số thuế (10 hoặc 13 chữ số)</label>
+                        <input asp-for="TaxCode" class="form-control" />
+                    </div>
+
+                    <div class="small text-muted mb-3">
+                        Ngày tạo (UTC): <strong>@Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</strong> •
+                        Hợp đồng liên quan: <strong>@Model.RelatedContractCount</strong>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary fw-semibold px-4 rounded-3">
+                        <i class="bi bi-save-fill me-1"></i> Lưu thông tin hồ sơ
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4">
+                <h5 class="fw-bold mb-0"><i class="bi bi-shield-lock text-warning me-2"></i>Đổi mật khẩu đăng nhập</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="ChangePassword" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Mật khẩu hiện tại</label>
+                        <input type="password" name="CurrentPassword" class="form-control" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+                        <input type="password" name="NewPassword" class="form-control" minlength="6" required />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold">Xác nhận mật khẩu mới</label>
+                        <input type="password" name="ConfirmNewPassword" class="form-control" minlength="6" required />
+                    </div>
+                    <button type="submit" class="btn btn-warning fw-semibold px-4 rounded-3">
+                        <i class="bi bi-key-fill me-1"></i> Cập nhật mật khẩu
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cột phải: Khóa công khai RSA (PublicKeyXml) -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4 d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold mb-0">
+                    <i class="bi bi-patch-check-fill text-success me-2"></i>Khóa công khai RSA-2048 (XML)
+                </h5>
+                <span class="badge bg-success bg-opacity-10 text-success border border-success">Đang hoạt động</span>
+            </div>
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <p class="small text-muted">
+                        Đây là khóa công khai (<code>PublicKeyXml</code>) dùng để đối tác và hệ thống kiểm chứng chữ ký số <strong>W3C XMLDSig (RSA-SHA256)</strong> của bạn.
+                        Khóa bí mật (<code>PrivateKeyXml</code>) được bảo vệ nghiêm ngặt phía máy chủ và <strong>không bao giờ hiển thị</strong> ra trình duyệt.
+                    </p>
+
+                    <div class="d-flex gap-2 mb-3">
+                        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" onclick="copyPublicKey()">
+                            <i class="bi bi-clipboard me-1"></i> Sao chép PublicKeyXml
+                        </button>
+                        <a asp-action="DownloadPublicKey" class="btn btn-sm btn-success fw-semibold">
+                            <i class="bi bi-download me-1"></i> Tải PublicKey.xml
+                        </a>
+                    </div>
+
+                    <pre id="publicKeyViewer" class="xml-code-viewer" style="white-space: pre-wrap; word-break: break-all;">@Model.PublicKeyXml</pre>
+                    <div id="copyFeedback" class="small text-success fw-semibold d-none">
+                        <i class="bi bi-check2-circle me-1"></i>Đã sao chép khóa công khai vào bộ nhớ tạm!
+                    </div>
+                </div>
+
+                <div class="alert alert-light border small mt-3 mb-0">
+                    <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                    Bạn có thể gửi tệp <code>PublicKey.xml</code> cùng tệp hợp đồng <code>.xml</code> đã ký để bất kỳ bên thứ ba nào tự xác thực tính nguyên vẹn.
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function copyPublicKey() {
+            const text = document.getElementById('publicKeyViewer').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                const fb = document.getElementById('copyFeedback');
+                fb.classList.remove('d-none');
+                setTimeout(() => fb.classList.add('d-none'), 2500);
+            });
+        }
+    </script>
+}

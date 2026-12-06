@@ -1,0 +1,120 @@
+@model EContractHub.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký tài khoản doanh nghiệp";
+}
+
+<div class="row justify-content-center py-3">
+    <div class="col-lg-8 col-xl-7">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="card-header text-white p-4" style="background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="bg-white bg-opacity-10 rounded-3 p-3">
+                        <i class="bi bi-person-plus-fill fs-3 text-info"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-1">Đăng ký tài khoản E-Contract Hub</h4>
+                        <p class="small text-white-50 mb-0">
+                            Hệ thống sẽ tự động cấp cặp khóa chữ ký số <strong>RSA-2048 (XML)</strong> chuẩn W3C XMLDSig ngay khi đăng ký.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4 p-lg-5 bg-white">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger rounded-3 small py-2 px-3">
+                        <div asp-validation-summary="ModelOnly" class="mb-0"></div>
+                    </div>
+                }
+
+                <form asp-action="Register" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="FullName" class="form-label fw-semibold small"></label>
+                            <input asp-for="FullName" class="form-control" placeholder="VD: Lê Minh Tuấn" />
+                            <span asp-validation-for="FullName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label fw-semibold small"></label>
+                            <input asp-for="Email" class="form-control" placeholder="tuan@congty.vn" autocomplete="username" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-7">
+                            <label asp-for="OrganizationName" class="form-label fw-semibold small"></label>
+                            <input asp-for="OrganizationName" class="form-control" placeholder="VD: Công ty TNHH Phần mềm Minh Anh" />
+                            <span asp-validation-for="OrganizationName" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-5">
+                            <label asp-for="TaxCode" class="form-label fw-semibold small">Mã số thuế (10 hoặc 13 số)</label>
+                            <input asp-for="TaxCode" class="form-control" placeholder="0315678901" />
+                            <span asp-validation-for="TaxCode" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="Role" class="form-label fw-semibold small"></label>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="border rounded-3 p-3 d-flex align-items-start gap-2 w-100 cursor-pointer bg-light bg-opacity-50">
+                                        <input type="radio" asp-for="Role" value="SideA" class="form-check-input mt-1" checked />
+                                        <div>
+                                            <div class="fw-bold text-primary">Bên A (SideA)</div>
+                                            <div class="small text-muted">Bên cung cấp / Bên tạo &amp; ký số đầu tiên</div>
+                                        </div>
+                                    </label>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="border rounded-3 p-3 d-flex align-items-start gap-2 w-100 cursor-pointer bg-light bg-opacity-50">
+                                        <input type="radio" asp-for="Role" value="SideB" class="form-check-input mt-1" />
+                                        <div>
+                                            <div class="fw-bold text-success">Bên B (SideB)</div>
+                                            <div class="small text-muted">Bên đối tác / Bên ký số xác nhận tiếp theo</div>
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            <span asp-validation-for="Role" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label fw-semibold small"></label>
+                            <input asp-for="Password" class="form-control" placeholder="Tối thiểu 6 ký tự" autocomplete="new-password" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label fw-semibold small"></label>
+                            <input asp-for="ConfirmPassword" class="form-control" placeholder="Nhập lại mật khẩu" autocomplete="new-password" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-info border-0 rounded-3 small mt-4 mb-4 d-flex align-items-center gap-2">
+                        <i class="bi bi-key-fill fs-5 text-primary"></i>
+                        <div>
+                            Cặp khóa <strong>RSA-2048</strong> (PublicKeyXml &amp; PrivateKeyXml) sẽ được khởi tạo an toàn và gắn vào tài khoản ngay sau khi hoàn tất đăng ký.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold rounded-3 shadow-sm">
+                        <i class="bi bi-shield-plus me-1"></i> Đăng ký &amp; Cấp khóa chữ ký số RSA
+                    </button>
+
+                    <div class="text-center mt-3 small text-muted">
+                        Đã có tài khoản?
+                        <a asp-action="Login" class="fw-semibold text-decoration-none">Quay lại trang Đăng nhập</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,163 @@
+@model EContractHub.Models.ViewModels.XmlSyncViewModel
+@{
+    ViewData["Title"] = "Quản trị Đồng bộ Database <-> XML";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            <i class="bi bi-arrow-left-right text-primary me-2"></i>Quản trị Đồng bộ 2 chiều (Database &lt;-&gt; XML)
+        </h2>
+        <p class="text-muted small mb-0">
+            Chức năng dành riêng cho <strong>Admin</strong>: sao lưu metadata từ SQL Server ra tệp XML tổng hợp và nhập/đồng bộ hợp đồng XML từ ngoài có kiểm định bắt buộc theo <code>Contract.xsd</code>.
+        </p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary rounded-3">
+        <i class="bi bi-arrow-left me-1"></i> Về Dashboard
+    </a>
+</div>
+
+<!-- Thông số hiện trạng đồng bộ -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+            <div class="small text-muted fw-semibold text-uppercase">Tổng hợp đồng trong SQL Server</div>
+            <div class="fs-3 fw-bold text-primary">@Model.TotalContractsInDb</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+            <div class="small text-muted fw-semibold text-uppercase">Tổng phiên bản XML đã lưu</div>
+            <div class="fs-3 fw-bold text-dark">@Model.TotalVersionsInDb</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm rounded-4 p-3">
+            <div class="small text-muted fw-semibold text-uppercase">Lần đồng bộ gần nhất (UTC)</div>
+            <div class="fs-5 fw-bold text-secondary mt-1">
+                @(Model.LastSyncTime.HasValue ? Model.LastSyncTime.Value.ToString("dd/MM/yyyy HH:mm:ss") : "Chưa thực hiện")
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Kết quả Import (nếu vừa upload) -->
+@if (Model.HasImportResult)
+{
+    if (Model.ImportSuccess)
+    {
+        <div class="alert alert-success border-0 shadow-sm rounded-4 p-4 mb-4">
+            <div class="d-flex align-items-start justify-content-between flex-wrap gap-3">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-check-circle-fill fs-2 text-success"></i>
+                    <div>
+                        <h5 class="fw-bold mb-1">Import &amp; Đồng bộ XML thành công!</h5>
+                        <p class="mb-0">@Model.ImportMessage</p>
+                    </div>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.ImportedContractId))
+                {
+                    <a asp-action="Details" asp-route-id="@Model.ImportedContractId" class="btn btn-success fw-semibold">
+                        <i class="bi bi-eye-fill me-1"></i> Mở hợp đồng @Model.ImportedContractId
+                    </a>
+                }
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-danger border-0 shadow-sm rounded-4 p-4 mb-4">
+            <div class="d-flex align-items-start gap-3">
+                <i class="bi bi-x-octagon-fill fs-2 text-danger"></i>
+                <div class="flex-grow-1">
+                    <h5 class="fw-bold mb-1">Import XML thất bại — Không đạt kiểm định Contract.xsd</h5>
+                    <p class="mb-2">@Model.ImportMessage</p>
+                    @if (Model.ValidationErrors.Count > 0)
+                    {
+                        <div class="bg-white text-dark rounded-3 p-3 border border-danger border-opacity-25">
+                            <div class="fw-semibold small text-danger mb-2">
+                                Chi tiết @Model.ValidationErrors.Count lỗi phát hiện bởi XmlValidationService:
+                            </div>
+                            <ul class="mb-0 small">
+                                @foreach (var err in Model.ValidationErrors)
+                                {
+                                    <li class="mb-1">
+                                        @if (err.LineNumber > 0)
+                                        {
+                                            <span class="badge bg-danger me-1">Dòng @err.LineNumber, Cột @err.LinePosition</span>
+                                        }
+                                        <span>@err.Message</span>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+}
+
+<!-- 2 Khu vực quản trị đồng bộ -->
+<div class="row g-4">
+    <!-- Khu vực 1: Xuất Database -> XML -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-primary bg-opacity-10 text-primary p-3 mb-3">
+                        <i class="bi bi-cloud-download-fill fs-3"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">1. Xuất Database &rarr; XML</h4>
+                    <p class="text-muted small">
+                        Kết xuất toàn bộ danh sách metadata hợp đồng, thông tin phân quyền 2 bên và lịch sử các phiên bản từ SQL Server thành <strong>01 tệp XML tổng hợp</strong> (UTF-8) phục vụ lưu trữ, đối soát hoặc tích hợp hệ thống ngoài.
+                    </p>
+                    <ul class="small text-muted mb-4">
+                        <li>Bao gồm đầy đủ <code>ContractId</code>, <code>Title</code>, <code>TotalValue</code>, <code>Status</code>, <code>CurrentVersion</code>, <code>XmlFilePath</code>.</li>
+                        <li>Kèm danh sách chi tiết lịch sử <code>ContractVersions</code> &amp; mã băm SHA-256.</li>
+                        <li>Tự động ghi nhận vào bảng <code>AuditLogs</code>.</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <a asp-action="ExportXml" class="btn btn-primary btn-lg w-100 fw-semibold rounded-3 shadow-sm">
+                        <i class="bi bi-download me-2"></i>Xuất Database ra tệp .xml ngay
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Khu vực 2: Upload & Import XML -> Database -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body p-4 d-flex flex-column justify-content-between">
+                <div>
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-3 bg-success bg-opacity-10 text-success p-3 mb-3">
+                        <i class="bi bi-cloud-upload-fill fs-3"></i>
+                    </div>
+                    <h4 class="fw-bold mb-2">2. Upload &amp; Import XML &rarr; Database</h4>
+                    <p class="text-muted small">
+                        Tải lên tệp hợp đồng <code>.xml</code> từ bên ngoài. Hệ thống sẽ <strong>bắt buộc kiểm định qua <code>Storage/Schemas/Contract.xsd</code></strong> trước khi lưu nguyên vẹn vào <code>Storage/Contracts/</code> và đồng bộ (thêm mới hoặc cập nhật) vào SQL Server.
+                    </p>
+                </div>
+
+                <form asp-action="ImportXml" method="post" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label for="xmlFile" class="form-label fw-semibold small">Chọn tệp hợp đồng (.xml)</label>
+                        <input type="file" name="xmlFile" id="xmlFile" accept=".xml,application/xml,text/xml" class="form-control form-control-lg" required />
+                        <div class="form-text">
+                            Namespace bắt buộc: <code>http://econtracthub.vn/schema/v1</code>. Chữ ký W3C XMLDSig (nếu có) được bảo toàn nguyên vẹn.
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-lg w-100 fw-semibold rounded-3 shadow-sm">
+                        <i class="bi bi-shield-check me-2"></i>Kiểm định XSD &amp; Import vào SQL Server
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,124 @@
+@model List<EContractHub.Models.ViewModels.AdminUserItemViewModel>
+@{
+    ViewData["Title"] = "Quản lý Tài khoản & Khóa RSA";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            <i class="bi bi-people-fill text-primary me-2"></i>Quản lý Tài khoản &amp; Khóa công khai RSA
+        </h2>
+        <p class="text-muted small mb-0">
+            Danh sách toàn bộ tài khoản đã khởi tạo hoặc đăng ký trong hệ thống (@Model.Count tài khoản).
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="AuditLogs" class="btn btn-outline-dark rounded-3">
+            <i class="bi bi-journal-text me-1"></i> Nhật ký hệ thống
+        </a>
+        <a asp-controller="Contract" asp-action="Index" class="btn btn-outline-secondary rounded-3">
+            <i class="bi bi-arrow-left me-1"></i> Về Dashboard
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light small text-uppercase text-muted">
+                <tr>
+                    <th class="ps-4">Người dùng / Email</th>
+                    <th>Doanh nghiệp &amp; MST</th>
+                    <th class="text-center">Vai trò</th>
+                    <th class="text-center">Khóa RSA-2048</th>
+                    <th class="text-center">HĐ đã tạo</th>
+                    <th>Ngày tạo (UTC)</th>
+                    <th class="text-end pe-4">Khóa công khai</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    var roleBadge = u.Role switch
+                    {
+                        "Admin" => "bg-danger",
+                        "SideA" => "bg-primary",
+                        "SideB" => "bg-success",
+                        _ => "bg-secondary"
+                    };
+
+                    <tr>
+                        <td class="ps-4">
+                            <div class="fw-bold text-dark">@u.FullName</div>
+                            <div class="small text-muted"><code>@u.Email</code></div>
+                        </td>
+                        <td>
+                            <div class="small fw-semibold">@(string.IsNullOrWhiteSpace(u.OrganizationName) ? "—" : u.OrganizationName)</div>
+                            @if (!string.IsNullOrWhiteSpace(u.TaxCode))
+                            {
+                                <div class="small text-muted">MST: <code>@u.TaxCode</code></div>
+                            }
+                        </td>
+                        <td class="text-center">
+                            <span class="badge @roleBadge rounded-pill px-3">@u.Role</span>
+                        </td>
+                        <td class="text-center">
+                            @if (u.HasRsaKeyPair)
+                            {
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success">
+                                    <i class="bi bi-key-fill me-1"></i>Đã cấp khóa
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Chưa có khóa</span>
+                            }
+                        </td>
+                        <td class="text-center fw-bold">@u.CreatedContractCount</td>
+                        <td class="small text-muted">@u.CreatedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                        <td class="text-end pe-4">
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary btn-view-pubkey"
+                                    data-email="@u.Email"
+                                    data-pubkey="@u.PublicKeyXml">
+                                <i class="bi bi-eye-fill me-1"></i>Xem PublicKey
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal xem PublicKeyXml -->
+<div class="modal fade" id="publicKeyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-dark text-white rounded-top-4">
+                <h5 class="modal-title fw-bold">
+                    <i class="bi bi-key-fill text-warning me-2"></i>PublicKeyXml — <span id="pkModalEmail"></span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body p-4">
+                <pre id="pkModalContent" class="xml-code-viewer mb-0" style="white-space: pre-wrap; word-break: break-all;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const modalEl = document.getElementById('publicKeyModal');
+            document.addEventListener('click', function (e) {
+                const btn = e.target.closest('.btn-view-pubkey');
+                if (!btn) return;
+                document.getElementById('pkModalEmail').textContent = btn.getAttribute('data-email');
+                document.getElementById('pkModalContent').textContent = btn.getAttribute('data-pubkey');
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            });
+        })();
+    </script>
+}

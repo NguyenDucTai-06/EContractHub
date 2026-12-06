@@ -1,0 +1,189 @@
+@model EContractHub.Models.ViewModels.VerifyXmlViewModel
+@{
+    ViewData["Title"] = "Kiểm định & Xác thực tệp XML độc lập";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            <i class="bi bi-patch-check-fill text-primary me-2"></i>Cổng Kiểm định XSD &amp; Xác thực Chữ ký số XML
+        </h2>
+        <p class="text-muted small mb-0">
+            Tải lên bất kỳ tệp hợp đồng <code>.xml</code> nào để kiểm tra tuân thủ lược đồ <code>Contract.xsd</code> và xác thực tính toàn vẹn chữ ký số <strong>W3C XMLDSig (RSA-SHA256)</strong> ngay lập tức — <strong>không ghi vào cơ sở dữ liệu</strong>.
+        </p>
+    </div>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <a asp-action="Index" class="btn btn-outline-secondary rounded-3">
+            <i class="bi bi-arrow-left me-1"></i> Về Dashboard
+        </a>
+    }
+</div>
+
+<!-- Form tải lên tệp XML kiểm chứng -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-body p-4">
+        <form asp-action="VerifyXml" method="post" enctype="multipart/form-data" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-8">
+                <label for="xmlFile" class="form-label fw-semibold small">Chọn tệp hợp đồng điện tử (.xml) cần kiểm chứng</label>
+                <input type="file" name="xmlFile" id="xmlFile" accept=".xml,application/xml,text/xml" class="form-control form-control-lg" required />
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold rounded-3 shadow-sm">
+                    <i class="bi bi-shield-check me-2"></i>Kiểm định XSD &amp; Verify Chữ ký
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (Model.HasResult)
+{
+    if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="alert alert-danger border-0 shadow-sm rounded-4 p-4">
+            <i class="bi bi-exclamation-octagon-fill me-2"></i>@Model.ErrorMessage
+        </div>
+    }
+    else
+    {
+        var xsdOk = Model.XsdResult?.IsValid == true;
+        var sig = Model.SignatureResult;
+        var isTampered = sig?.IsTampered == true;
+
+        <!-- Banner tổng hợp kết quả -->
+        if (isTampered)
+        {
+            <div class="alert tamper-alert-banner p-4 mb-4 d-flex align-items-center gap-3">
+                <i class="bi bi-shield-fill-exclamation display-5 flex-shrink-0"></i>
+                <div>
+                    <h4 class="fw-bold mb-1">CẢNH BÁO: TỆP XML ĐÃ BỊ CHỈNH SỬA TRÁI PHÉP (TAMPERED)!</h4>
+                    <p class="mb-0">Tệp <strong>@Model.FileName</strong> có chữ ký số nhưng nội dung đã bị thay đổi sau khi ký. Chữ ký không còn giá trị pháp lý.</p>
+                </div>
+            </div>
+        }
+        else if (xsdOk && sig?.IsFullySigned == true)
+        {
+            <div class="alert alert-success border-0 shadow-sm rounded-4 p-4 mb-4 d-flex align-items-center gap-3">
+                <i class="bi bi-patch-check-fill display-5 text-success flex-shrink-0"></i>
+                <div>
+                    <h4 class="fw-bold mb-1">HỢP ĐỒNG HỢP LỆ &amp; ĐÃ KÝ SỐ ĐẦY ĐỦ 2 BÊN!</h4>
+                    <p class="mb-0">Tệp <strong>@Model.FileName</strong> đạt chuẩn <code>Contract.xsd</code> và toàn bộ chữ ký W3C XMLDSig (RSA-SHA256) của Bên A &amp; Bên B đều nguyên vẹn.</p>
+                </div>
+            </div>
+        }
+
+        <div class="row g-4 mb-4">
+            <!-- Kết quả 1: Kiểm định XSD -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4 d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0"><i class="bi bi-file-earmark-code text-primary me-2"></i>1. Kiểm định lược đồ Contract.xsd</h5>
+                        @if (xsdOk)
+                        {
+                            <span class="badge bg-success px-3 py-2 rounded-pill"><i class="bi bi-check-lg me-1"></i>Hợp lệ (0 lỗi)</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger px-3 py-2 rounded-pill"><i class="bi bi-x-lg me-1"></i>@(Model.XsdResult?.Errors.Count ?? 0) lỗi</span>
+                        }
+                    </div>
+                    <div class="card-body p-4">
+                        @if (xsdOk)
+                        {
+                            <p class="text-success small mb-0">
+                                <i class="bi bi-check-circle-fill me-1"></i>
+                                Tệp <strong>@Model.FileName</strong> tuân thủ đầy đủ cấu trúc, namespace <code>http://econtracthub.vn/schema/v1</code>, Regex MST/Email và các ràng buộc của <code>Contract.xsd</code>.
+                            </p>
+                        }
+                        else if (Model.XsdResult != null)
+                        {
+                            <ul class="small text-danger mb-0">
+                                @foreach (var err in Model.XsdResult.Errors)
+                                {
+                                    <li class="mb-1">
+                                        @if (err.LineNumber > 0)
+                                        {
+                                            <span class="badge bg-danger me-1">Dòng @err.LineNumber, Cột @err.LinePosition</span>
+                                        }
+                                        <span>@err.Message</span>
+                                    </li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kết quả 2: Xác thực chữ ký số W3C XMLDSig -->
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 h-100">
+                    <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4 d-flex justify-content-between align-items-center">
+                        <h5 class="fw-bold mb-0"><i class="bi bi-shield-lock text-primary me-2"></i>2. Xác thực chữ ký số W3C XMLDSig</h5>
+                        @if (isTampered)
+                        {
+                            <span class="badge bg-danger px-3 py-2 rounded-pill">Bị giả mạo!</span>
+                        }
+                        else if (sig?.IsFullySigned == true)
+                        {
+                            <span class="badge bg-success px-3 py-2 rounded-pill">Đủ 2 chữ ký hợp lệ</span>
+                        }
+                        else if (sig?.HasSignatures == true)
+                        {
+                            <span class="badge bg-info text-dark px-3 py-2 rounded-pill">@sig.Signatures.Count chữ ký hợp lệ</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary px-3 py-2 rounded-pill">Chưa có chữ ký số</span>
+                        }
+                    </div>
+                    <div class="card-body p-4">
+                        <p class="small @(isTampered ? "text-danger fw-bold" : "text-muted") mb-3">
+                            @(sig?.SummaryMessage ?? "Không thể kiểm tra chữ ký.")
+                        </p>
+
+                        @if (sig != null && sig.Signatures.Count > 0)
+                        {
+                            foreach (var s in sig.Signatures)
+                            {
+                                <div class="p-3 rounded-3 border mb-2 small @(s.IsValid ? "bg-success bg-opacity-10 border-success" : "bg-danger bg-opacity-10 border-danger")">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <strong>@s.SignatureId (@s.SignerRole)</strong>
+                                        <span class="badge @(s.IsValid ? "bg-success" : "bg-danger")">
+                                            @(s.IsValid ? "Hợp lệ" : "Không hợp lệ")
+                                        </span>
+                                    </div>
+                                    <div>Người ký: <strong>@s.SignerName</strong> (<code>@s.SignerEmail</code>)</div>
+                                    <div>Thời điểm ký (UTC): <strong>@(s.SignedAt?.ToString("dd/MM/yyyy HH:mm:ss") ?? "-")</strong></div>
+                                    <div class="mt-1 @(s.IsValid ? "text-success" : "text-danger")">@s.ValidationMessage</div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tóm tắt nội dung hợp đồng trích xuất từ tệp XML -->
+        @if (Model.ContractSummary != null)
+        {
+            var cs = Model.ContractSummary;
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-file-text text-primary me-2"></i>3. Tóm tắt thông tin đọc từ tệp XML</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3 small">
+                        <div class="col-md-3"><strong>Mã hợp đồng:</strong><br /><span class="badge bg-dark">@cs.ContractId</span> (v@(cs.CurrentVersion))</div>
+                        <div class="col-md-5"><strong>Tiêu đề:</strong><br />@cs.Title</div>
+                        <div class="col-md-2"><strong>Giá trị:</strong><br /><span class="fw-bold text-primary">@cs.TotalValue.ToString("#,##0.##") @cs.Currency</span></div>
+                        <div class="col-md-2"><strong>Số điều khoản:</strong><br />@cs.Clauses.Count điều khoản</div>
+                        <div class="col-md-6"><strong>Bên A:</strong> @cs.SideA.OrganizationName (MST: <code>@cs.SideA.TaxCode</code> • @cs.SideA.Email)</div>
+                        <div class="col-md-6"><strong>Bên B:</strong> @cs.SideB.OrganizationName (MST: <code>@cs.SideB.TaxCode</code> • @cs.SideB.Email)</div>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+}

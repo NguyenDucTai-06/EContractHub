@@ -1,0 +1,92 @@
+@model EContractHub.Models.ViewModels.ContractViewModel
+@{
+    ViewData["Title"] = $"Chỉnh sửa hợp đồng {Model.ContractId}";
+    ViewData["IsEdit"] = true;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h2 class="fw-bold mb-1">
+            <i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh sửa Hợp đồng @Model.ContractId
+        </h2>
+        <p class="text-muted small mb-0">
+            Mọi chỉnh sửa sẽ phát hành phiên bản mới <strong>v@(Model.CurrentVersion + 1)</strong> (giữ nguyên tệp <code>v@(Model.CurrentVersion)</code> để so sánh XML Diff) và bắt buộc kiểm định qua <code>Contract.xsd</code>.
+        </p>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.ContractId" class="btn btn-outline-secondary rounded-3">
+        <i class="bi bi-arrow-left me-1"></i> Quay lại chi tiết
+    </a>
+</div>
+
+<form asp-action="Edit" asp-route-id="@Model.ContractId" method="post" novalidate id="contractEditForm">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="CurrentVersion" />
+
+    <partial name="_ContractFormFields" model="Model" />
+
+    <div class="d-flex justify-content-end gap-2 mb-5">
+        <a asp-action="Details" asp-route-id="@Model.ContractId" class="btn btn-light border px-4">Hủy bỏ</a>
+        <button type="submit" class="btn btn-primary px-4 fw-semibold shadow-sm">
+            <i class="bi bi-save-fill me-1"></i> Lưu thành phiên bản v@(Model.CurrentVersion + 1)
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <script>
+        (function () {
+            const container = document.getElementById('clausesContainer');
+            const btnAdd = document.getElementById('btnAddClause');
+            let nextIdSeq = Date.now() % 10000;
+
+            function reindexClauses() {
+                const rows = container.querySelectorAll('.clause-row');
+                rows.forEach((row, idx) => {
+                    row.querySelector('.clause-badge').textContent = `Điều khoản #${idx + 1}`;
+                    row.querySelector('.clause-id-input').name = `Clauses[${idx}].Id`;
+                    const orderInput = row.querySelector('.clause-order-input');
+                    orderInput.name = `Clauses[${idx}].Order`;
+                    orderInput.value = idx + 1;
+                    row.querySelector('.clause-title-input').name = `Clauses[${idx}].Title`;
+                    row.querySelector('.clause-content-input').name = `Clauses[${idx}].Content`;
+                });
+            }
+
+            btnAdd.addEventListener('click', function () {
+                const idx = container.querySelectorAll('.clause-row').length;
+                const clauseId = `C${idx + 1}-${nextIdSeq++}`;
+                const card = document.createElement('div');
+                card.className = 'card clause-item-card bg-light bg-opacity-50 border mb-3 rounded-3 clause-row';
+                card.innerHTML = `
+                    <div class="card-body p-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-primary clause-badge">Điều khoản #${idx + 1}</span>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-remove-clause">
+                                <i class="bi bi-trash3 me-1"></i>Xóa điều khoản
+                            </button>
+                        </div>
+                        <input type="hidden" name="Clauses[${idx}].Id" value="${clauseId}" class="clause-id-input" />
+                        <input type="hidden" name="Clauses[${idx}].Order" value="${idx + 1}" class="clause-order-input" />
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold mb-1">Tiêu đề điều khoản <span class="text-danger">*</span></label>
+                            <input type="text" name="Clauses[${idx}].Title" class="form-control clause-title-input" placeholder="VD: Điều ${idx + 1}: ..." />
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold mb-1">Nội dung chi tiết <span class="text-danger">*</span></label>
+                            <textarea name="Clauses[${idx}].Content" rows="3" class="form-control clause-content-input" placeholder="Nhập nội dung điều khoản..."></textarea>
+                        </div>
+                    </div>`;
+                container.appendChild(card);
+                reindexClauses();
+            });
+
+            container.addEventListener('click', function (e) {
+                const removeBtn = e.target.closest('.btn-remove-clause');
+                if (removeBtn) {
+                    removeBtn.closest('.clause-row').remove();
+                    reindexClauses();
+                }
+            });
+        })();
+    </script>
+}

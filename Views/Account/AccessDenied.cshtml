@@ -1,0 +1,23 @@
+@{
+    ViewData["Title"] = "Không có quyền truy cập";
+}
+
+<div class="row justify-content-center py-5">
+    <div class="col-md-6 text-center">
+        <div class="card border-0 shadow-sm rounded-4 p-5">
+            <div class="text-danger mb-3">
+                <i class="bi bi-shield-x display-3"></i>
+            </div>
+            <h3 class="fw-bold mb-2">Truy cập bị từ chối (403)</h3>
+            <p class="text-muted mb-4">
+                Tài khoản hiện tại của bạn không có quyền sử dụng chức năng này.
+                Một số tính năng quản trị (như Đồng bộ Database &lt;-&gt; XML) chỉ dành cho vai trò <strong>Admin</strong>.
+            </p>
+            <div class="d-flex justify-content-center gap-2">
+                <a asp-controller="Contract" asp-action="Index" class="btn btn-primary px-4">
+                    <i class="bi bi-house-door me-1"></i> Về Trang chủ
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

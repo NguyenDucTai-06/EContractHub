@@ -1,0 +1,247 @@
+@model EContractHub.Models.ViewModels.ContractViewModel
+@{
+    var isEdit = ViewData["IsEdit"] as bool? == true;
+    var xsdErrors = ViewBag.XsdErrors as List<EContractHub.Models.ViewModels.XmlValidationError>;
+    var errorMessage = ViewBag.ErrorMessage as string;
+}
+
+<!-- Khung hiển thị lỗi kiểm định XSD chi tiết từng dòng ngay trên form -->
+@if (!string.IsNullOrWhiteSpace(errorMessage) || (xsdErrors != null && xsdErrors.Count > 0))
+{
+    <div class="alert alert-danger border-0 shadow-sm rounded-4 p-4 mb-4" role="alert">
+        <div class="d-flex align-items-start gap-3">
+            <i class="bi bi-exclamation-octagon-fill fs-3 text-danger mt-1"></i>
+            <div class="flex-grow-1">
+                <h5 class="fw-bold mb-1">Kiểm định lược đồ Contract.xsd không hợp lệ</h5>
+                @if (!string.IsNullOrWhiteSpace(errorMessage))
+                {
+                    <p class="mb-2">@errorMessage</p>
+                }
+                @if (xsdErrors != null && xsdErrors.Count > 0)
+                {
+                    <div class="bg-white text-dark rounded-3 p-3 border border-danger border-opacity-25">
+                        <div class="fw-semibold small text-danger mb-2">
+                            Phát hiện @xsdErrors.Count lỗi từ <code>XmlValidationService</code>:
+                        </div>
+                        <ul class="mb-0 small">
+                            @foreach (var err in xsdErrors)
+                            {
+                                <li class="mb-1">
+                                    @if (err.LineNumber > 0)
+                                    {
+                                        <span class="badge bg-danger me-1">Dòng @err.LineNumber, Vị trí @err.LinePosition</span>
+                                    }
+                                    <span>@err.Message</span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Phần 1: Thông tin chung hợp đồng (Metadata) -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4">
+        <h5 class="fw-bold mb-0">
+            <i class="bi bi-info-circle-fill text-primary me-2"></i>1. Thông tin chung hợp đồng (&lt;Metadata&gt;)
+        </h5>
+    </div>
+    <div class="card-body p-4">
+        <div class="row g-3">
+            <div class="col-md-4">
+                <label asp-for="ContractId" class="form-label fw-semibold small"></label>
+                @if (isEdit)
+                {
+                    <input asp-for="ContractId" class="form-control bg-light fw-bold" readonly />
+                }
+                else
+                {
+                    <input asp-for="ContractId" class="form-control" placeholder="Để trống để tự động sinh (VD: HD-2026-001)" />
+                    <div class="form-text">Chỉ gồm chữ, số, dấu <code>-</code> hoặc <code>_</code>.</div>
+                }
+            </div>
+
+            <div class="col-md-8">
+                <label asp-for="Title" class="form-label fw-semibold small">Tiêu đề hợp đồng <span class="text-danger">*</span></label>
+                <input asp-for="Title" class="form-control" placeholder="VD: Hợp đồng cung cấp và triển khai phần mềm quản lý" />
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="ContractType" class="form-label fw-semibold small">Loại hợp đồng</label>
+                <input asp-for="ContractType" class="form-control" placeholder="Dịch vụ / Mua bán / Hợp tác..." />
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="TotalValue" class="form-label fw-semibold small">Giá trị hợp đồng (&gt; 0) <span class="text-danger">*</span></label>
+                <input asp-for="TotalValue" type="number" step="0.01" class="form-control" />
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="Currency" class="form-label fw-semibold small">Đơn vị tiền tệ <span class="text-danger">*</span></label>
+                <select asp-for="Currency" class="form-select">
+                    <option value="VND">VND (Việt Nam Đồng)</option>
+                    <option value="USD">USD (Đô la Mỹ)</option>
+                    <option value="EUR">EUR (Euro)</option>
+                </select>
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="EffectiveDate" class="form-label fw-semibold small">Ngày hiệu lực <span class="text-danger">*</span></label>
+                <input asp-for="EffectiveDate" type="date" class="form-control" />
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="ExpirationDate" class="form-label fw-semibold small">Ngày hết hạn (tùy chọn)</label>
+                <input asp-for="ExpirationDate" type="date" class="form-control" />
+            </div>
+
+            <div class="col-md-4">
+                <label asp-for="Status" class="form-label fw-semibold small">Trạng thái ban đầu</label>
+                <select asp-for="Status" class="form-select">
+                    <option value="Draft">Bản nháp (Draft)</option>
+                    <option value="Pending">Chờ ký (Pending)</option>
+                </select>
+            </div>
+
+            @if (isEdit)
+            {
+                <div class="col-12">
+                    <label asp-for="ChangeSummary" class="form-label fw-semibold small">Ghi chú thay đổi cho phiên bản mới (v@(Model.CurrentVersion + 1))</label>
+                    <input asp-for="ChangeSummary" class="form-control" placeholder="VD: Bổ sung điều khoản bảo mật và điều chỉnh tiến độ thanh toán..." />
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Phần 2: Thông tin 2 bên tham gia (SideA & SideB) -->
+<div class="row g-4 mb-4">
+    <!-- Bên A -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-primary bg-opacity-10 border-bottom py-3 px-4 rounded-top-4">
+                <h5 class="fw-bold text-primary mb-0">
+                    <i class="bi bi-building-fill me-2"></i>2A. Thông tin Bên A (&lt;SideA&gt;)
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="SideA.OrganizationName" class="form-label fw-semibold small">Tên tổ chức / doanh nghiệp <span class="text-danger">*</span></label>
+                        <input asp-for="SideA.OrganizationName" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SideA.TaxCode" class="form-label fw-semibold small">Mã số thuế (10 hoặc 13 số) <span class="text-danger">*</span></label>
+                        <input asp-for="SideA.TaxCode" class="form-control" placeholder="0312345678" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SideA.Email" class="form-label fw-semibold small">Email <span class="text-danger">*</span></label>
+                        <input asp-for="SideA.Email" class="form-control" placeholder="bena@abc.vn" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SideA.Representative" class="form-label fw-semibold small">Người đại diện <span class="text-danger">*</span></label>
+                        <input asp-for="SideA.Representative" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SideA.Position" class="form-label fw-semibold small">Chức vụ</label>
+                        <input asp-for="SideA.Position" class="form-control" />
+                    </div>
+                    <div class="col-md-7">
+                        <label asp-for="SideA.Address" class="form-label fw-semibold small">Địa chỉ <span class="text-danger">*</span></label>
+                        <input asp-for="SideA.Address" class="form-control" />
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="SideA.Phone" class="form-label fw-semibold small">Số điện thoại</label>
+                        <input asp-for="SideA.Phone" class="form-control" placeholder="0901234567" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bên B -->
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-header bg-success bg-opacity-10 border-bottom py-3 px-4 rounded-top-4">
+                <h5 class="fw-bold text-success mb-0">
+                    <i class="bi bi-building-check me-2"></i>2B. Thông tin Bên B (&lt;SideB&gt;)
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label asp-for="SideB.OrganizationName" class="form-label fw-semibold small">Tên tổ chức / doanh nghiệp <span class="text-danger">*</span></label>
+                        <input asp-for="SideB.OrganizationName" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SideB.TaxCode" class="form-label fw-semibold small">Mã số thuế (10 hoặc 13 số) <span class="text-danger">*</span></label>
+                        <input asp-for="SideB.TaxCode" class="form-control" placeholder="0109876543001" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SideB.Email" class="form-label fw-semibold small">Email <span class="text-danger">*</span></label>
+                        <input asp-for="SideB.Email" class="form-control" placeholder="benb@xyz.vn" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SideB.Representative" class="form-label fw-semibold small">Người đại diện <span class="text-danger">*</span></label>
+                        <input asp-for="SideB.Representative" class="form-control" />
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="SideB.Position" class="form-label fw-semibold small">Chức vụ</label>
+                        <input asp-for="SideB.Position" class="form-control" />
+                    </div>
+                    <div class="col-md-7">
+                        <label asp-for="SideB.Address" class="form-label fw-semibold small">Địa chỉ <span class="text-danger">*</span></label>
+                        <input asp-for="SideB.Address" class="form-control" />
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="SideB.Phone" class="form-label fw-semibold small">Số điện thoại</label>
+                        <input asp-for="SideB.Phone" class="form-control" placeholder="0987654321" />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Phần 3: Danh sách Điều khoản động (<Clauses>) -->
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+    <div class="card-header bg-white border-bottom py-3 px-4 rounded-top-4 d-flex justify-content-between align-items-center">
+        <div>
+            <h5 class="fw-bold mb-0">
+                <i class="bi bi-list-check text-primary me-2"></i>3. Các điều khoản hợp đồng (&lt;Clauses&gt;)
+            </h5>
+            <div class="small text-muted">Bắt buộc tối thiểu 1 điều khoản theo <code>Contract.xsd</code>.</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-3" id="btnAddClause">
+            <i class="bi bi-plus-circle-fill me-1"></i> Thêm điều khoản
+        </button>
+    </div>
+    <div class="card-body p-4" id="clausesContainer">
+        @for (int i = 0; i < Model.Clauses.Count; i++)
+        {
+            <div class="card clause-item-card bg-light bg-opacity-50 border mb-3 rounded-3 clause-row">
+                <div class="card-body p-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge bg-primary clause-badge">Điều khoản #@(i + 1)</span>
+                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 btn-remove-clause">
+                            <i class="bi bi-trash3 me-1"></i>Xóa điều khoản
+                        </button>
+                    </div>
+                    <input type="hidden" name="Clauses[@i].Id" value="@Model.Clauses[i].Id" class="clause-id-input" />
+                    <input type="hidden" name="Clauses[@i].Order" value="@(i + 1)" class="clause-order-input" />
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold mb-1">Tiêu đề điều khoản <span class="text-danger">*</span></label>
+                        <input type="text" name="Clauses[@i].Title" value="@Model.Clauses[i].Title" class="form-control clause-title-input" placeholder="VD: Điều @(i + 1): ..." />
+                    </div>
+                    <div>
+                        <label class="form-label small fw-semibold mb-1">Nội dung chi tiết <span class="text-danger">*</span></label>
+                        <textarea name="Clauses[@i].Content" rows="3" class="form-control clause-content-input" placeholder="Nhập nội dung điều khoản...">@Model.Clauses[i].Content</textarea>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
