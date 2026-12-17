@@ -13,6 +13,9 @@ namespace EContractHub
         {
             var builder = WebApplication.CreateBuilder(args);
 
+            // Nạp cấu hình riêng theo từng máy (được bỏ qua trong .gitignore để tránh đè Connection String khi git pull/push)
+            builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
             // Add services to the container.
             builder.Services.AddControllersWithViews();
 

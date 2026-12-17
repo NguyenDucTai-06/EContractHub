@@ -8,8 +8,8 @@ Hệ thống Quản lý & Ký kết Hợp đồng Điện tử ứng dụng **XM
 - **.NET 10 SDK** (hoặc Visual Studio 2022/2026 bản mới nhất).
 - **SQL Server** (SQL Server Express, Developer hoặc LocalDB đi kèm Visual Studio).
 
-### Bước 1: Đổi chuỗi kết nối SQL Server
-Mở file `appsettings.json` và sửa `Server=NguyenDucTai` thành tên SQL Server trên máy của bạn:
+### Bước 1: Cấu hình chuỗi kết nối SQL Server riêng theo máy
+**Không cần sửa trực tiếp `appsettings.json`** (để tránh đè cấu hình nhau khi `git pull`/`push`). Hãy copy file `appsettings.Local.example.json` thành **`appsettings.Local.json`** (đã được thêm vào `.gitignore`) và đổi `Server` thành tên SQL Server trên máy bạn:
 
 ```json
 {
