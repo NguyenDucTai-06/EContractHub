@@ -1333,14 +1333,26 @@ public class XmlContractService
 
     private static XElement BuildPartyElement(string elementName, PartyViewModel party)
     {
+        var partyType = party.IsIndividual ? "Individual" : "Organization";
         var items = new List<object>
         {
-            new XElement(ContractNs + "OrganizationName", party.OrganizationName?.Trim() ?? string.Empty),
-            new XElement(ContractNs + "TaxCode", party.TaxCode?.Trim() ?? string.Empty),
-            new XElement(ContractNs + "Representative", party.Representative?.Trim() ?? string.Empty)
+            new XAttribute("partyType", partyType)
         };
 
-        if (!string.IsNullOrWhiteSpace(party.Position))
+        if (!string.IsNullOrWhiteSpace(party.RoleLabel))
+        {
+            items.Add(new XAttribute("roleLabel", party.RoleLabel.Trim()));
+        }
+
+        if (!party.IsIndividual && !string.IsNullOrWhiteSpace(party.OrganizationName))
+        {
+            items.Add(new XElement(ContractNs + "OrganizationName", party.OrganizationName.Trim()));
+        }
+
+        items.Add(new XElement(ContractNs + "TaxCode", party.TaxCode?.Trim() ?? string.Empty));
+        items.Add(new XElement(ContractNs + "Representative", party.Representative?.Trim() ?? string.Empty));
+
+        if (!party.IsIndividual && !string.IsNullOrWhiteSpace(party.Position))
         {
             items.Add(new XElement(ContractNs + "Position", party.Position.Trim()));
         }
@@ -1420,8 +1432,15 @@ public class XmlContractService
             return new PartyViewModel();
         }
 
+        var rawPartyType = partyEl.Attribute("partyType")?.Value?.Trim();
+        var partyType = string.Equals(rawPartyType, "Individual", StringComparison.OrdinalIgnoreCase)
+            ? "Individual"
+            : "Organization";
+
         return new PartyViewModel
         {
+            PartyType = partyType,
+            RoleLabel = partyEl.Attribute("roleLabel")?.Value?.Trim(),
             OrganizationName = partyEl.Element(ContractNs + "OrganizationName")?.Value ?? string.Empty,
             TaxCode = partyEl.Element(ContractNs + "TaxCode")?.Value ?? string.Empty,
             Representative = partyEl.Element(ContractNs + "Representative")?.Value ?? string.Empty,

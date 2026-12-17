@@ -26,19 +26,68 @@
         <div class="alert alert-light border shadow-sm rounded-4 p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div class="small">
                 <i class="bi bi-arrow-left-right text-primary me-1"></i>
-                <strong>Chọn vai trò của bạn trong hợp đồng này:</strong>
-                Bạn có thể điền nhanh thông tin doanh nghiệp của mình vào <strong>Bên A</strong> hoặc <strong>Bên B</strong>.
+                <strong>Điền nhanh thông tin tài khoản của bạn (tùy chọn):</strong>
+                Bấm nút bên cạnh nếu bạn muốn tự điền thông tin tài khoản đang đăng nhập vào <strong>Bên A</strong> hoặc <strong>Bên B</strong>.
             </div>
             <div class="d-flex gap-2">
                 <button type="button" class="btn btn-sm btn-outline-primary fw-semibold" onclick="fillMyCompanyTo('SideA')">
-                    <i class="bi bi-building me-1"></i> Tôi là Bên A
+                    <i class="bi bi-person-plus me-1"></i> Điền vào Bên A
                 </button>
                 <button type="button" class="btn btn-sm btn-outline-success fw-semibold" onclick="fillMyCompanyTo('SideB')">
-                    <i class="bi bi-building-check me-1"></i> Tôi là Bên B
+                    <i class="bi bi-person-check me-1"></i> Điền vào Bên B
                 </button>
             </div>
         </div>
     }
+
+    <!-- Box chọn nhiều loại / mẫu hợp đồng -> tự động đổi vai trò Bên A/B, chủ thể gợi ý, tiêu đề & điều khoản (không điền sẵn dữ liệu giả) -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4 border-start border-4 border-primary">
+        <div class="card-body p-4">
+            <div class="row g-3 align-items-center">
+                <div class="col-lg-5">
+                    <h6 class="fw-bold mb-1 text-primary">
+                        <i class="bi bi-collection-fill me-2"></i>Chọn mẫu hợp đồng (10 loại: Doanh nghiệp &amp; Cá nhân)
+                    </h6>
+                    <p class="text-muted small mb-0">
+                        Chọn loại hợp đồng để tự động cập nhật <strong>vai trò Bên A / Bên B</strong>, chủ thể phù hợp (<strong>Tổ chức / Cá nhân</strong>), tiêu đề và bộ điều khoản chuẩn. Thông tin các bên để trống để bạn tự nhập.
+                    </p>
+                </div>
+                <div class="col-lg-5">
+                    <select id="quickContractTemplateSelect" class="form-select fw-semibold">
+                        <option value="">-- Chọn loại / mẫu hợp đồng --</option>
+                        <option value="Hợp đồng Dịch vụ CNTT">1. Hợp đồng Dịch vụ CNTT (Bên Cung cấp ↔ Bên Sử dụng)</option>
+                        <option value="Hợp đồng Phát triển Phần mềm">2. Hợp đồng Phát triển Phần mềm (Bên Phát triển ↔ Bên Đặt hàng)</option>
+                        <option value="Hợp đồng Mua bán Thiết bị">3. Hợp đồng Mua bán Thiết bị / Tài sản (Bên Bán ↔ Bên Mua)</option>
+                        <option value="Hợp đồng Bản quyền Phần mềm">4. Hợp đồng Bản quyền Phần mềm (Bên Cấp phép ↔ Bên Nhận cấp phép)</option>
+                        <option value="Hợp đồng Hợp tác Kinh doanh">5. Hợp đồng Hợp tác Kinh doanh (BCC)</option>
+                        <option value="Hợp đồng Bảo mật Thông tin (NDA)">6. Hợp đồng Bảo mật Thông tin NDA (Bên Tiết lộ ↔ Bên Nhận)</option>
+                        <option value="Hợp đồng Thuê Thiết bị">7. Hợp đồng Thuê Tài sản / Thiết bị (Bên Cho thuê ↔ Bên Thuê)</option>
+                        <option value="Hợp đồng Tư vấn Chuyển đổi Số">8. Hợp đồng Tư vấn Chuyển đổi Số (Bên Tư vấn ↔ Bên Được tư vấn)</option>
+                        <option value="Hợp đồng Lao động / Cộng tác viên">9. Hợp đồng Lao động / Cộng tác viên (Tổ chức ↔ Cá nhân)</option>
+                        <option value="Hợp đồng Dân sự (Cá nhân - Cá nhân)">10. Hợp đồng Dân sự (Cá nhân ↔ Cá nhân)</option>
+                    </select>
+                </div>
+                <div class="col-lg-2 d-grid">
+                    <button type="button" id="btnApplyContractTemplate" class="btn btn-primary fw-semibold rounded-3">
+                        <i class="bi bi-magic me-1"></i> Áp dụng mẫu
+                    </button>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top" id="templateQuickPills">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill template-pill" data-template="Hợp đồng Dịch vụ CNTT">Dịch vụ CNTT</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill template-pill" data-template="Hợp đồng Phát triển Phần mềm">Phát triển Phần mềm</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill template-pill" data-template="Hợp đồng Mua bán Thiết bị">Mua bán Thiết bị</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill template-pill" data-template="Hợp đồng Bản quyền Phần mềm">Bản quyền Phần mềm</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill template-pill" data-template="Hợp đồng Hợp tác Kinh doanh">Hợp tác Kinh doanh</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill template-pill" data-template="Hợp đồng Bảo mật Thông tin (NDA)">Bảo mật (NDA)</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill template-pill" data-template="Hợp đồng Thuê Thiết bị">Thuê Tài sản / Thiết bị</button>
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill template-pill" data-template="Hợp đồng Tư vấn Chuyển đổi Số">Tư vấn CĐS</button>
+                <button type="button" class="btn btn-sm btn-outline-success rounded-pill template-pill" data-template="Hợp đồng Lao động / Cộng tác viên"><i class="bi bi-person-badge me-1"></i>Lao động / CTV</button>
+                <button type="button" class="btn btn-sm btn-outline-success rounded-pill template-pill" data-template="Hợp đồng Dân sự (Cá nhân - Cá nhân)"><i class="bi bi-people me-1"></i>Dân sự (Cá nhân ↔ Cá nhân)</button>
+            </div>
+        </div>
+    </div>
 
     <partial name="_ContractFormFields" model="Model" />
 
@@ -63,7 +112,10 @@
                 const el = document.querySelector(`[name="${name}"]`);
                 if (el && val) el.value = val;
             };
-            setVal(`${targetSide}.OrganizationName`, me.org);
+            const isInd = document.querySelector(`input[name="${targetSide}.PartyType"]:checked`)?.value === 'Individual';
+            if (!isInd) {
+                setVal(`${targetSide}.OrganizationName`, me.org);
+            }
             setVal(`${targetSide}.TaxCode`, me.tax);
             setVal(`${targetSide}.Representative`, me.rep);
             setVal(`${targetSide}.Email`, me.email);
@@ -72,7 +124,193 @@
         (function () {
             const container = document.getElementById('clausesContainer');
             const btnAdd = document.getElementById('btnAddClause');
+            const quickSelect = document.getElementById('quickContractTemplateSelect');
+            const metadataTypeSelect = document.getElementById('ContractType');
+            const btnApplyTemplate = document.getElementById('btnApplyContractTemplate');
+            const quickPills = document.querySelectorAll('.template-pill');
             let nextIdSeq = container.querySelectorAll('.clause-row').length + 1;
+
+            // 10 mẫu hợp đồng: thay đổi vai trò Bên A / Bên B, chủ thể gợi ý (Organization / Individual), placeholder & điều khoản (KHÔNG điền dữ liệu giả)
+            const CONTRACT_TEMPLATES = {
+                "Hợp đồng Dịch vụ CNTT": {
+                    title: "Hợp đồng Cung cấp Dịch vụ Bảo trì & Hỗ trợ Kỹ thuật CNTT",
+                    sideA: { roleLabel: "Bên Cung cấp Dịch vụ", defaultPartyType: "Organization", hint: "Đơn vị hoặc cá nhân cung cấp dịch vụ CNTT.", repPh: "Người đại diện / Chuyên gia cung cấp..." },
+                    sideB: { roleLabel: "Bên Sử dụng Dịch vụ", defaultPartyType: "Organization", hint: "Doanh nghiệp hoặc cá nhân sử dụng dịch vụ.", repPh: "Người đại diện / Cá nhân sử dụng dịch vụ..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Phạm vi dịch vụ và đối tượng hợp đồng", content: "Bên Cung cấp Dịch vụ (Bên A) cam kết thực hiện bảo trì định kỳ, vá lỗi bảo mật, giám sát vận hành và hỗ trợ kỹ thuật hệ thống CNTT cho Bên Sử dụng Dịch vụ (Bên B) đúng tiêu chuẩn chất lượng đã thỏa thuận." },
+                        { id: "C2", title: "Điều 2: Giá trị hợp đồng và phương thức thanh toán", content: "Bên Sử dụng Dịch vụ (Bên B) thanh toán giá trị hợp đồng bằng chuyển khoản ngân hàng trong vòng 15 ngày làm việc kể từ ngày ký biên bản nghiệm thu và nhận chứng từ thanh toán hợp lệ." },
+                        { id: "C3", title: "Điều 3: Cam kết chất lượng dịch vụ (SLA)", content: "Bên A đảm bảo thời gian phản hồi sự cố nghiêm trọng trong vòng 2 giờ làm việc, tỷ lệ sẵn sàng hệ thống tối thiểu 99.9%/tháng và cung cấp báo cáo vận hành định kỳ." },
+                        { id: "C4", title: "Điều 4: Bảo mật thông tin và giải quyết tranh chấp", content: "Hai bên cam kết bảo mật tuyệt đối toàn bộ dữ liệu nghiệp vụ, tài khoản quản trị và thông tin khách hàng. Mọi tranh chấp phát sinh được ưu tiên giải quyết thông qua thương lượng thiện chí." }
+                    ]
+                },
+                "Hợp đồng Phát triển Phần mềm": {
+                    title: "Hợp đồng Thiết kế, Phát triển & Chuyển giao Phần mềm",
+                    sideA: { roleLabel: "Bên Phát triển / Gia công", defaultPartyType: "Organization", hint: "Công ty phần mềm hoặc lập trình viên tự do (Freelancer).", repPh: "Người đại diện / Lập trình viên..." },
+                    sideB: { roleLabel: "Bên Đặt hàng / Chủ đầu tư", defaultPartyType: "Organization", hint: "Doanh nghiệp hoặc cá nhân đặt hàng phát triển phần mềm.", repPh: "Người đại diện / Chủ dự án..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Đối tượng và phạm vi phát triển phần mềm", content: "Bên Phát triển (Bên A) thực hiện khảo sát nghiệp vụ, thiết kế giao diện UI/UX, lập trình, kiểm thử và triển khai hoàn chỉnh hệ thống phần mềm theo đặc tả kỹ thuật đã thống nhất với Bên Đặt hàng (Bên B)." },
+                        { id: "C2", title: "Điều 2: Tiến độ thực hiện và nghiệm thu từng giai đoạn", content: "Thời gian triển khai chia thành 3 mốc nghiệm thu chính: (1) Thiết kế kiến trúc & giao diện, (2) Bản chạy thử nghiệm UAT, (3) Nghiệm thu bàn giao chính thức." },
+                        { id: "C3", title: "Điều 3: Giá trị hợp đồng và lịch thanh toán", content: "Bên Đặt hàng (Bên B) thanh toán thành 3 đợt theo tiến độ nghiệm thu: 30% tạm ứng sau khi ký kết, 40% sau nghiệm thu UAT và 30% trong vòng 15 ngày kể từ ngày nghiệm thu bàn giao." },
+                        { id: "C4", title: "Điều 4: Quyền sở hữu trí tuệ và bảo hành mã nguồn", content: "Toàn bộ mã nguồn, tài liệu kỹ thuật và quyền sở hữu trí tuệ sản phẩm được chuyển giao cho Bên B sau khi hoàn tất thanh toán. Bên A bảo hành sửa lỗi miễn phí trong 12 tháng." }
+                    ]
+                },
+                "Hợp đồng Mua bán Thiết bị": {
+                    title: "Hợp đồng Mua bán & Bàn giao Thiết bị / Tài sản",
+                    sideA: { roleLabel: "Bên Bán", defaultPartyType: "Organization", hint: "Doanh nghiệp hoặc cá nhân sở hữu bán thiết bị / tài sản.", repPh: "Người đại diện Bên Bán / Cá nhân bán..." },
+                    sideB: { roleLabel: "Bên Mua", defaultPartyType: "Organization", hint: "Doanh nghiệp hoặc cá nhân mua thiết bị / tài sản.", repPh: "Người đại diện Bên Mua / Cá nhân mua..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Danh mục hàng hóa, số lượng và quy cách", content: "Bên Bán (Bên A) cam kết cung cấp hàng hóa/thiết bị đúng chủng loại, chất lượng, nguồn gốc xuất xứ rõ ràng và đầy đủ chứng từ hợp pháp theo phụ lục đính kèm." },
+                        { id: "C2", title: "Điều 2: Thời gian, địa điểm giao hàng và nghiệm thu", content: "Bên Bán giao hàng, lắp đặt và bàn giao hoàn chỉnh tại địa điểm Bên Mua (Bên B) chỉ định. Hai bên lập biên bản giao nhận và nghiệm thu kỹ thuật làm căn cứ thanh toán." },
+                        { id: "C3", title: "Điều 3: Giá trị hợp đồng và điều kiện thanh toán", content: "Bên Mua thanh toán 50% khi xác nhận đơn hàng và 50% còn lại trong vòng 10 ngày làm việc kể từ ngày hai bên ký biên bản nghiệm thu bàn giao." },
+                        { id: "C4", title: "Điều 4: Bảo hành và phạt vi phạm", content: "Hàng hóa/thiết bị được bảo hành theo tiêu chuẩn nhà sản xuất. Trường hợp giao hàng chậm tiến độ không có lý do bất khả kháng, mức phạt vi phạm là 0.5%/tuần chậm trễ (tối đa 8% giá trị hợp đồng)." }
+                    ]
+                },
+                "Hợp đồng Bản quyền Phần mềm": {
+                    title: "Hợp đồng Cấp phép Bản quyền Phần mềm",
+                    sideA: { roleLabel: "Bên Cấp phép (Licensor)", defaultPartyType: "Organization", hint: "Chủ sở hữu hoặc nhà phân phối bản quyền phần mềm.", repPh: "Người đại diện Bên Cấp phép..." },
+                    sideB: { roleLabel: "Bên Nhận cấp phép (Licensee)", defaultPartyType: "Organization", hint: "Tổ chức hoặc cá nhân nhận quyền sử dụng phần mềm.", repPh: "Người đại diện / Cá nhân nhận cấp phép..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Phạm vi cấp phép bản quyền sử dụng", content: "Bên Cấp phép (Bên A) cấp cho Bên Nhận cấp phép (Bên B) quyền sử dụng phần mềm bản quyền không độc quyền theo số lượng tài khoản và thời hạn đã thỏa thuận." },
+                        { id: "C2", title: "Điều 2: Phí bản quyền và phương thức thanh toán", content: "Bên B thanh toán 100% phí bản quyền trong vòng 15 ngày làm việc kể từ khi nhận khóa kích hoạt bản quyền và chứng từ thanh toán hợp lệ từ Bên A." },
+                        { id: "C3", title: "Điều 3: Cập nhật phiên bản và hỗ trợ kỹ thuật", content: "Trong thời hạn bản quyền còn hiệu lực, Bên B được cập nhật miễn phí các bản vá bảo mật, tính năng nâng cấp định kỳ và hưởng hỗ trợ kỹ thuật từ Bên A." },
+                        { id: "C4", title: "Điều 4: Bảo mật dữ liệu và giới hạn quyền sử dụng", content: "Bên B cam kết không sao chép, dịch ngược hoặc chuyển nhượng trái phép khóa bản quyền cho bên thứ ba. Bên A cam kết bảo vệ an toàn dữ liệu của Bên B." }
+                    ]
+                },
+                "Hợp đồng Hợp tác Kinh doanh": {
+                    title: "Hợp đồng Hợp tác Kinh doanh & Chia sẻ Doanh thu (BCC)",
+                    sideA: { roleLabel: "Bên Hợp tác Thứ nhất", defaultPartyType: "Organization", hint: "Doanh nghiệp hoặc cá nhân tham gia hợp tác thứ nhất.", repPh: "Người đại diện / Cá nhân hợp tác A..." },
+                    sideB: { roleLabel: "Bên Hợp tác Thứ hai", defaultPartyType: "Organization", hint: "Doanh nghiệp hoặc cá nhân tham gia hợp tác thứ hai.", repPh: "Người đại diện / Cá nhân hợp tác B..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Mục đích và phạm vi hợp tác kinh doanh", content: "Hai bên thống nhất hợp tác khai thác, phát triển và phân phối sản phẩm/dịch vụ trên cơ sở bình đẳng, tự nguyện, cùng có lợi và phân chia kết quả kinh doanh minh bạch." },
+                        { id: "C2", title: "Điều 2: Đóng góp nguồn lực và tỷ lệ phân chia lợi nhuận", content: "Các bên đóng góp vốn/nguồn lực đúng tiến độ cam kết. Doanh thu thuần sau khi trừ chi phí hợp lý được đối soát định kỳ hàng quý và phân chia theo tỷ lệ đã thống nhất." },
+                        { id: "C3", title: "Điều 3: Quyền và nghĩa vụ của mỗi bên", content: "Mỗi bên chịu trách nhiệm thực hiện phần việc đã phân công, cung cấp đầy đủ chứng từ đối soát trước ngày 05 hàng tháng và phối hợp chăm sóc khách hàng chung." },
+                        { id: "C4", title: "Điều 4: Bảo mật, chấm dứt hợp tác và giải quyết tranh chấp", content: "Hai bên bảo mật thông tin kinh doanh trong suốt thời gian hợp tác và 02 năm sau khi kết thúc. Nếu chấm dứt trước hạn phải thông báo bằng văn bản trước ít nhất 30 ngày." }
+                    ]
+                },
+                "Hợp đồng Bảo mật Thông tin (NDA)": {
+                    title: "Hợp đồng Thỏa thuận Bảo mật Thông tin (NDA)",
+                    sideA: { roleLabel: "Bên Tiết lộ Thông tin", defaultPartyType: "Organization", hint: "Tổ chức hoặc cá nhân sở hữu thông tin cần bảo mật.", repPh: "Người đại diện / Cá nhân tiết lộ..." },
+                    sideB: { roleLabel: "Bên Nhận Thông tin", defaultPartyType: "Individual", hint: "Cá nhân hoặc tổ chức tiếp nhận thông tin mật.", repPh: "Họ và tên cá nhân / Đại diện bên nhận..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Định nghĩa Thông tin mật", content: "Thông tin mật bao gồm mã nguồn, thiết kế kỹ thuật, dữ liệu khách hàng, thông tin tài chính, chiến lược kinh doanh và mọi tài liệu được Bên Tiết lộ (Bên A) cung cấp cho Bên Nhận (Bên B)." },
+                        { id: "C2", title: "Điều 2: Nghĩa vụ bảo mật và phạm vi sử dụng", content: "Bên Nhận Thông tin (Bên B) chỉ được sử dụng Thông tin mật cho mục đích hợp tác đã thống nhất và không được tiết lộ cho bất kỳ bên thứ ba nào nếu chưa có chấp thuận bằng văn bản của Bên A." },
+                        { id: "C3", title: "Điều 3: Thời hạn hiệu lực bảo mật", content: "Nghĩa vụ bảo mật có hiệu lực kể từ ngày ký số và kéo dài liên tục trong vòng 03 năm kể từ ngày chấm dứt giao dịch hoặc hợp tác giữa hai bên." },
+                        { id: "C4", title: "Điều 4: Bồi thường thiệt hại và chế tài vi phạm", content: "Bên vi phạm nghĩa vụ bảo mật phải bồi thường toàn bộ thiệt hại thực tế phát sinh và chịu mức phạt vi phạm theo giá trị bảo đảm ghi nhận trong hợp đồng này." }
+                    ]
+                },
+                "Hợp đồng Thuê Thiết bị": {
+                    title: "Hợp đồng Thuê Tài sản / Thiết bị",
+                    sideA: { roleLabel: "Bên Cho thuê", defaultPartyType: "Organization", hint: "Cá nhân hoặc doanh nghiệp sở hữu tài sản cho thuê.", repPh: "Họ tên chủ tài sản / Đại diện bên cho thuê..." },
+                    sideB: { roleLabel: "Bên Thuê", defaultPartyType: "Individual", hint: "Cá nhân hoặc doanh nghiệp thuê tài sản / thiết bị.", repPh: "Họ tên người thuê / Đại diện bên thuê..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Danh mục tài sản / thiết bị cho thuê", content: "Bên Cho thuê (Bên A) bàn giao cho Bên Thuê (Bên B) tài sản/thiết bị đúng thông số kỹ thuật, tình trạng hoạt động tốt kèm biên bản bàn giao xác nhận của hai bên." },
+                        { id: "C2", title: "Điều 2: Thời hạn thuê, giá thuê và thanh toán", content: "Bên Thuê thanh toán tiền thuê đúng kỳ hạn đã thỏa thuận bằng hình thức chuyển khoản ngân hàng hoặc phương thức hợp pháp khác được hai bên xác nhận." },
+                        { id: "C3", title: "Điều 3: Trách nhiệm bảo quản, bảo trì và sửa chữa", content: "Bên Cho thuê đảm bảo quyền sử dụng ổn định và hỗ trợ sửa chữa lỗi kỹ thuật khách quan. Bên Thuê có trách nhiệm sử dụng đúng công năng và bảo quản tài sản nguyên vẹn." },
+                        { id: "C4", title: "Điều 4: Hoàn trả tài sản và thanh lý hợp đồng", content: "Khi kết thúc thời hạn thuê, Bên Thuê hoàn trả tài sản trong tình trạng hoạt động bình thường (trừ hao mòn tự nhiên) và hai bên ký biên bản thanh lý hợp đồng." }
+                    ]
+                },
+                "Hợp đồng Tư vấn Chuyển đổi Số": {
+                    title: "Hợp đồng Tư vấn Chuyển đổi Số & An toàn Thông tin",
+                    sideA: { roleLabel: "Bên Tư vấn", defaultPartyType: "Organization", hint: "Tổ chức tư vấn hoặc chuyên gia tư vấn độc lập.", repPh: "Người đại diện / Chuyên gia tư vấn..." },
+                    sideB: { roleLabel: "Bên Được tư vấn", defaultPartyType: "Organization", hint: "Doanh nghiệp hoặc cá nhân sử dụng dịch vụ tư vấn.", repPh: "Người đại diện đơn vị được tư vấn..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Phạm vi khảo sát và tư vấn", content: "Bên Tư vấn (Bên A) thực hiện khảo sát hiện trạng vận hành, đánh giá rủi ro an toàn thông tin và đề xuất kiến trúc chuyển đổi số tổng thể cho Bên Được tư vấn (Bên B)." },
+                        { id: "C2", title: "Điều 2: Sản phẩm tư vấn bàn giao và tiến độ", content: "Bên A bàn giao Báo cáo đánh giá hiện trạng, Lộ trình triển khai chi tiết và Bộ tiêu chuẩn bảo mật nội bộ đúng tiến độ hai bên đã thống nhất." },
+                        { id: "C3", title: "Điều 3: Phí tư vấn và tiến độ thanh toán", content: "Bên B thanh toán 40% khi khởi động dự án và 60% trong vòng 15 ngày làm việc sau khi nghiệm thu toàn bộ bộ hồ sơ tư vấn." },
+                        { id: "C4", title: "Điều 4: Bảo mật thông tin và quyền sử dụng tài liệu", content: "Bên A cam kết giữ bí mật tuyệt đối dữ liệu nội bộ của Bên B thu thập trong quá trình khảo sát. Bên B có toàn quyền sử dụng bộ tài liệu tư vấn phục vụ triển khai nội bộ." }
+                    ]
+                },
+                "Hợp đồng Lao động / Cộng tác viên": {
+                    title: "Hợp đồng Lao động / Cộng tác viên Chuyên môn",
+                    sideA: { roleLabel: "Người Sử dụng Lao động", defaultPartyType: "Organization", hint: "Doanh nghiệp, tổ chức hoặc cá nhân thuê lao động / cộng tác viên.", repPh: "Người đại diện tuyển dụng..." },
+                    sideB: { roleLabel: "Người Lao động / Cộng tác viên", defaultPartyType: "Individual", hint: "Cá nhân thực hiện công việc (nhập Họ tên & Số CCCD 12 số).", repPh: "Nhập họ và tên Người lao động / CTV..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Công việc, địa điểm làm việc và thời hạn hợp đồng", content: "Người Sử dụng Lao động (Bên A) tiếp nhận Người Lao động / Cộng tác viên (Bên B) thực hiện công việc chuyên môn theo mô tả công việc, thời hạn và hình thức làm việc (trực tiếp/từ xa) đã thỏa thuận." },
+                        { id: "C2", title: "Điều 2: Mức lương / Thù lao và kỳ thanh toán", content: "Bên A thanh toán đầy đủ tiền lương/thù lao hàng tháng cho Bên B vào ngày cố định theo thỏa thuận qua chuyển khoản ngân hàng sau khi khấu trừ các khoản nghĩa vụ thuế/bảo hiểm theo quy định pháp luật." },
+                        { id: "C3", title: "Điều 3: Quyền và nghĩa vụ của Người Lao động / Cộng tác viên", content: "Bên B có nghĩa vụ hoàn thành công việc đúng tiến độ, tuân thủ nội quy, bảo mật thông tin nội bộ của Bên A và được hưởng đầy đủ chế độ phúc lợi theo thỏa thuận và pháp luật lao động." },
+                        { id: "C4", title: "Điều 4: Chấm dứt hợp đồng và giải quyết tranh chấp", content: "Việc sửa đổi, gia hạn hoặc chấm dứt hợp đồng thực hiện theo đúng quy định của Bộ luật Lao động / Bộ luật Dân sự Việt Nam hiện hành, có thông báo trước bằng văn bản theo thời hạn luật định." }
+                    ]
+                },
+                "Hợp đồng Dân sự (Cá nhân - Cá nhân)": {
+                    title: "Hợp đồng Thỏa thuận Dân sự giữa Cá nhân với Cá nhân",
+                    sideA: { roleLabel: "Bên Giao / Bên Cho vay / Bên Bán (Cá nhân)", defaultPartyType: "Individual", hint: "Cá nhân thứ nhất tham gia giao dịch dân sự (nhập Họ tên & Số CCCD).", repPh: "Nhập họ và tên Cá nhân Bên A..." },
+                    sideB: { roleLabel: "Bên Nhận / Bên Vay / Bên Mua (Cá nhân)", defaultPartyType: "Individual", hint: "Cá nhân thứ hai tham gia giao dịch dân sự (nhập Họ tên & Số CCCD).", repPh: "Nhập họ và tên Cá nhân Bên B..." },
+                    clauses: [
+                        { id: "C1", title: "Điều 1: Đối tượng và nội dung thỏa thuận dân sự", content: "Bên A và Bên B cùng tự nguyện xác lập giao dịch dân sự hợp pháp (chuyển nhượng tài sản / cho thuê / vay mượn / cung cấp dịch vụ cá nhân) với đầy đủ năng lực hành vi dân sự theo quy định pháp luật." },
+                        { id: "C2", title: "Điều 2: Giá trị giao dịch và phương thức thanh toán", content: "Hai bên thống nhất tổng giá trị giao dịch ghi nhận tại mục Thông tin chung. Việc giao nhận tiền/tài sản được thực hiện qua chuyển khoản ngân hàng hoặc biên bản xác nhận có chữ ký số của cả hai bên." },
+                        { id: "C3", title: "Điều 3: Quyền, nghĩa vụ và cam đoan của các bên", content: "Các bên cam đoan tài sản/nghĩa vụ giao dịch thuộc quyền sở hữu hợp pháp, không có tranh chấp với bên thứ ba và cam kết thực hiện đúng thời hạn đã thỏa thuận." },
+                        { id: "C4", title: "Điều 4: Trách nhiệm do vi phạm và hiệu lực hợp đồng", content: "Nếu một bên vi phạm nghĩa vụ gây thiệt hại thì phải bồi thường theo quy định của Bộ luật Dân sự. Hợp đồng có hiệu lực ngay khi cả Bên A và Bên B hoàn tất ký số điện tử." }
+                    ]
+                }
+            };
+
+            function applyPartyTypeUi(side, partyType) {
+                const isInd = partyType === 'Individual';
+                const prefix = side === 'SideA' ? 'sideA' : 'sideB';
+                const orgClass = side === 'SideA' ? '.side-a-org-only' : '.side-b-org-only';
+
+                document.querySelectorAll(orgClass).forEach(el => {
+                    el.classList.toggle('d-none', isInd);
+                });
+
+                const repCol = document.getElementById(`${prefix}RepCol`);
+                if (repCol) {
+                    repCol.classList.toggle('col-md-12', isInd);
+                    repCol.classList.toggle('col-md-6', !isInd);
+                }
+
+                const taxLabel = document.getElementById(`${prefix}TaxLabel`);
+                const taxInput = document.getElementById(`${side}_TaxCode`);
+                const repLabel = document.getElementById(`${prefix}RepLabel`);
+                const repInput = document.getElementById(`${side}_Representative`);
+                const addrLabel = document.getElementById(`${prefix}AddrLabel`);
+
+                if (taxLabel) {
+                    taxLabel.innerHTML = (isInd
+                        ? 'Số CCCD / CMND (9 hoặc 12 số) / MST cá nhân'
+                        : 'Mã số thuế (10 hoặc 13 số)') + ' <span class="text-danger">*</span>';
+                }
+                if (taxInput) {
+                    taxInput.placeholder = isInd ? 'VD: 079099012345 (12 số CCCD)' : 'VD: 0312345678 (10 hoặc 13 số)';
+                }
+                if (repLabel) {
+                    repLabel.innerHTML = (isInd ? 'Họ và tên cá nhân' : 'Người đại diện') + ' <span class="text-danger">*</span>';
+                }
+                if (repInput && !repInput.dataset.customPh) {
+                    repInput.placeholder = isInd ? 'Nhập họ và tên đầy đủ...' : 'Nhập tên người đại diện pháp luật...';
+                }
+                if (addrLabel) {
+                    addrLabel.innerHTML = (isInd ? 'Địa chỉ thường trú / liên hệ' : 'Địa chỉ trụ sở') + ' <span class="text-danger">*</span>';
+                }
+            }
+
+            function setPartyTypeSelection(side, partyType) {
+                const targetId = side === 'SideA'
+                    ? (partyType === 'Individual' ? 'sideATypeInd' : 'sideATypeOrg')
+                    : (partyType === 'Individual' ? 'sideBTypeInd' : 'sideBTypeOrg');
+                const radio = document.getElementById(targetId);
+                if (radio) {
+                    radio.checked = true;
+                }
+                applyPartyTypeUi(side, partyType);
+            }
+
+            function applyPartyRoleConfig(side, cfg) {
+                const prefix = side === 'SideA' ? 'sideA' : 'sideB';
+                const roleTitleEl = document.getElementById(`${prefix}RoleTitle`);
+                const roleHintEl = document.getElementById(`${prefix}RoleHint`);
+                const roleHiddenEl = document.getElementById(`${side}_RoleLabel`);
+                const repInput = document.getElementById(`${side}_Representative`);
+
+                if (roleTitleEl) roleTitleEl.textContent = cfg.roleLabel;
+                if (roleHintEl) roleHintEl.textContent = cfg.hint;
+                if (roleHiddenEl) roleHiddenEl.value = cfg.roleLabel;
+                if (repInput) {
+                    repInput.dataset.customPh = cfg.repPh;
+                    repInput.placeholder = cfg.repPh;
+                }
+                setPartyTypeSelection(side, cfg.defaultPartyType);
+            }
 
             function reindexClauses() {
                 const rows = container.querySelectorAll('.clause-row');
@@ -87,9 +325,7 @@
                 });
             }
 
-            btnAdd.addEventListener('click', function () {
-                const idx = container.querySelectorAll('.clause-row').length;
-                const clauseId = `C${nextIdSeq++}`;
+            function createClauseRow(idx, clauseId, titleValue, contentValue) {
                 const card = document.createElement('div');
                 card.className = 'card clause-item-card bg-light bg-opacity-50 border mb-3 rounded-3 clause-row';
                 card.innerHTML = `
@@ -100,18 +336,124 @@
                                 <i class="bi bi-trash3 me-1"></i>Xóa điều khoản
                             </button>
                         </div>
-                        <input type="hidden" name="Clauses[${idx}].Id" value="${clauseId}" class="clause-id-input" />
+                        <input type="hidden" name="Clauses[${idx}].Id" class="clause-id-input" />
                         <input type="hidden" name="Clauses[${idx}].Order" value="${idx + 1}" class="clause-order-input" />
                         <div class="mb-2">
                             <label class="form-label small fw-semibold mb-1">Tiêu đề điều khoản <span class="text-danger">*</span></label>
-                            <input type="text" name="Clauses[${idx}].Title" class="form-control clause-title-input" placeholder="VD: Điều ${idx + 1}: ..." />
+                            <input type="text" name="Clauses[${idx}].Title" class="form-control clause-title-input" placeholder="Nhập tiêu đề điều khoản (VD: Điều ${idx + 1}: ...)" />
                         </div>
                         <div>
                             <label class="form-label small fw-semibold mb-1">Nội dung chi tiết <span class="text-danger">*</span></label>
                             <textarea name="Clauses[${idx}].Content" rows="3" class="form-control clause-content-input" placeholder="Nhập nội dung điều khoản..."></textarea>
                         </div>
                     </div>`;
-                container.appendChild(card);
+                card.querySelector('.clause-id-input').value = clauseId;
+                card.querySelector('.clause-title-input').value = titleValue || '';
+                card.querySelector('.clause-content-input').value = contentValue || '';
+                return card;
+            }
+
+            function syncActivePill(selectedType) {
+                quickPills.forEach(pill => {
+                    const isMatch = pill.dataset.template === selectedType;
+                    const isPersonal = pill.dataset.template === 'Hợp đồng Lao động / Cộng tác viên'
+                        || pill.dataset.template === 'Hợp đồng Dân sự (Cá nhân - Cá nhân)';
+                    pill.classList.remove('btn-primary', 'btn-outline-primary', 'btn-success', 'btn-outline-success');
+                    if (isPersonal) {
+                        pill.classList.add(isMatch ? 'btn-success' : 'btn-outline-success');
+                    } else {
+                        pill.classList.add(isMatch ? 'btn-primary' : 'btn-outline-primary');
+                    }
+                });
+            }
+
+            function applyContractTemplate(selectedType, showNotify = true) {
+                const tpl = CONTRACT_TEMPLATES[selectedType];
+                if (!tpl) return;
+
+                if (quickSelect && quickSelect.value !== selectedType) {
+                    quickSelect.value = selectedType;
+                }
+                if (metadataTypeSelect && metadataTypeSelect.value !== selectedType) {
+                    metadataTypeSelect.value = selectedType;
+                }
+                syncActivePill(selectedType);
+
+                // Cập nhật Tiêu đề mẫu (KHÔNG điền sẵn Giá trị hợp đồng hay dữ liệu giả của Bên A/B)
+                const titleInput = document.querySelector('[name="Title"]');
+                if (titleInput) titleInput.value = tpl.title;
+
+                // Cập nhật vai trò, chủ thể gợi ý & hướng dẫn của Bên A và Bên B theo đúng loại hợp đồng
+                applyPartyRoleConfig('SideA', tpl.sideA);
+                applyPartyRoleConfig('SideB', tpl.sideB);
+
+                // Cập nhật bộ điều khoản mẫu chuẩn theo vai trò hợp đồng
+                container.innerHTML = '';
+                tpl.clauses.forEach((cl, idx) => {
+                    container.appendChild(createClauseRow(idx, cl.id, cl.title, cl.content));
+                });
+                nextIdSeq = tpl.clauses.length + 1;
+                reindexClauses();
+
+                if (showNotify && typeof showAppToast === 'function') {
+                    showAppToast(`Đã áp dụng mẫu "${selectedType}" — Bên A: ${tpl.sideA.roleLabel}, Bên B: ${tpl.sideB.roleLabel}.`, 'info');
+                }
+            }
+
+            // Lắng nghe chuyển đổi Tổ chức / Cá nhân độc lập cho từng bên
+            document.querySelectorAll('.party-type-radio').forEach(radio => {
+                radio.addEventListener('change', function () {
+                    const repInput = document.getElementById(`${this.dataset.side}_Representative`);
+                    if (repInput) delete repInput.dataset.customPh;
+                    applyPartyTypeUi(this.dataset.side, this.value);
+                });
+            });
+
+            // Khởi tạo trạng thái hiển thị ban đầu cho Bên A & Bên B (giữ nguyên khi quay lại sau lỗi XSD)
+            const initSideAType = document.querySelector('input[name="SideA.PartyType"]:checked')?.value || 'Organization';
+            const initSideBType = document.querySelector('input[name="SideB.PartyType"]:checked')?.value || 'Organization';
+            applyPartyTypeUi('SideA', initSideAType);
+            applyPartyTypeUi('SideB', initSideBType);
+
+            if (metadataTypeSelect) {
+                if (quickSelect && CONTRACT_TEMPLATES[metadataTypeSelect.value]) {
+                    quickSelect.value = metadataTypeSelect.value;
+                }
+                syncActivePill(metadataTypeSelect.value);
+
+                metadataTypeSelect.addEventListener('change', function () {
+                    applyContractTemplate(this.value, true);
+                });
+            }
+
+            if (quickSelect) {
+                quickSelect.addEventListener('change', function () {
+                    applyContractTemplate(this.value, true);
+                });
+            }
+
+            if (btnApplyTemplate && quickSelect) {
+                btnApplyTemplate.addEventListener('click', function () {
+                    if (!quickSelect.value) {
+                        if (typeof showAppToast === 'function') {
+                            showAppToast('Vui lòng chọn một loại hợp đồng trong danh sách trước.', 'warning');
+                        }
+                        return;
+                    }
+                    applyContractTemplate(quickSelect.value, true);
+                });
+            }
+
+            quickPills.forEach(pill => {
+                pill.addEventListener('click', function () {
+                    applyContractTemplate(this.dataset.template, true);
+                });
+            });
+
+            btnAdd.addEventListener('click', function () {
+                const idx = container.querySelectorAll('.clause-row').length;
+                const clauseId = `C${nextIdSeq++}`;
+                container.appendChild(createClauseRow(idx, clauseId, '', ''));
                 reindexClauses();
             });
 

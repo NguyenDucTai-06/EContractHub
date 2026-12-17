@@ -130,7 +130,8 @@ public class ContractController : Controller
     }
 
     /// <summary>
-    /// Form tạo mới hợp đồng điện tử (tự động điền sẵn thông tin doanh nghiệp của người đang đăng nhập nếu có).
+    /// Form tạo mới hợp đồng điện tử (khởi tạo form trống hoàn toàn, không điền sẵn dữ liệu giả).
+    /// Hỗ trợ chủ thể linh hoạt Tổ chức / Cá nhân và chọn 10 mẫu hợp đồng tự động cập nhật vai trò Bên A/B &amp; điều khoản.
     /// </summary>
     [HttpGet]
     public async Task<IActionResult> Create()
@@ -139,29 +140,7 @@ public class ContractController : Controller
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.UserId == GetCurrentUserId());
 
-        var sideA = new PartyViewModel
-        {
-            OrganizationName = "Công ty TNHH Công nghệ ABC",
-            TaxCode = "0312345678",
-            Representative = "Nguyễn Văn An",
-            Position = "Giám đốc",
-            Address = "Số 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh",
-            Email = "bena@abc.vn",
-            Phone = "0901234567"
-        };
-
-        var sideB = new PartyViewModel
-        {
-            OrganizationName = "Công ty Cổ phần Giải pháp XYZ",
-            TaxCode = "0109876543001",
-            Representative = "Trần Thị Bình",
-            Position = "Tổng Giám đốc",
-            Address = "Tầng 10, Tòa nhà Keangnam, Cầu Giấy, Hà Nội",
-            Email = "benb@xyz.vn",
-            Phone = "0987654321"
-        };
-
-        // Truyền thông tin doanh nghiệp hiện tại ra View để bấm điền nhanh vào Bên A hoặc Bên B tùy hợp đồng
+        // Truyền thông tin tài khoản hiện tại ra View chỉ để người dùng tự bấm điền nhanh nếu muốn
         if (currentUser != null)
         {
             ViewBag.CurrentUserFullName = currentUser.FullName;
@@ -170,39 +149,27 @@ public class ContractController : Controller
             ViewBag.CurrentUserTaxCode = currentUser.TaxCode ?? string.Empty;
         }
 
-        // Mặc định điền sẵn thông tin người tạo vào Bên A nếu không phải Admin (có thể đổi sang Bên B chỉ bằng 1 click)
-        if (currentUser != null && !string.Equals(currentUser.Role, "Admin", StringComparison.OrdinalIgnoreCase))
-        {
-            sideA.OrganizationName = currentUser.OrganizationName ?? sideA.OrganizationName;
-            sideA.TaxCode = currentUser.TaxCode ?? sideA.TaxCode;
-            sideA.Representative = currentUser.FullName;
-            sideA.Email = currentUser.Email;
-        }
-
+        // Khởi tạo form trống hoàn toàn — không nhập dữ liệu trước
         var model = new ContractViewModel
         {
+            ContractId = string.Empty,
+            Title = string.Empty,
+            ContractType = string.Empty,
             EffectiveDate = DateTime.Today,
-            ExpirationDate = DateTime.Today.AddYears(1),
+            ExpirationDate = null,
             Currency = "VND",
             Status = "Draft",
-            TotalValue = 100_000_000m,
-            SideA = sideA,
-            SideB = sideB,
+            TotalValue = 0m,
+            SideA = new PartyViewModel { PartyType = "Organization" },
+            SideB = new PartyViewModel { PartyType = "Organization" },
             Clauses = new List<ClauseViewModel>
             {
                 new ClauseViewModel
                 {
                     Order = 1,
                     Id = "C1",
-                    Title = "Điều 1: Phạm vi công việc và đối tượng hợp đồng",
-                    Content = "Bên A cam kết cung cấp giải pháp phần mềm và dịch vụ triển khai đúng tiến độ, đảm bảo chất lượng theo yêu cầu kỹ thuật của Bên B."
-                },
-                new ClauseViewModel
-                {
-                    Order = 2,
-                    Id = "C2",
-                    Title = "Điều 2: Giá trị hợp đồng và phương thức thanh toán",
-                    Content = "Bên B thanh toán bằng hình thức chuyển khoản ngân hàng trong vòng 15 ngày làm việc kể từ ngày nghiệm thu hoàn tất."
+                    Title = string.Empty,
+                    Content = string.Empty
                 }
             }
         };
@@ -217,6 +184,8 @@ public class ContractController : Controller
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(ContractViewModel model)
     {
+        // Khóa tuyệt đối Mã hợp đồng khi tạo mới: luôn để hệ thống tự sinh duy nhất
+        model.ContractId = string.Empty;
         model.Clauses ??= new List<ClauseViewModel>();
 
         var userId = GetCurrentUserId();
@@ -225,6 +194,17 @@ public class ContractController : Controller
         var result = await _contractService.CreateContractAsync(model, userId, ip);
         if (!result.Success)
         {
+            var currentUser = await _dbContext.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(u => u.UserId == userId);
+            if (currentUser != null)
+            {
+                ViewBag.CurrentUserFullName = currentUser.FullName;
+                ViewBag.CurrentUserEmail = currentUser.Email;
+                ViewBag.CurrentUserOrg = currentUser.OrganizationName ?? string.Empty;
+                ViewBag.CurrentUserTaxCode = currentUser.TaxCode ?? string.Empty;
+            }
+
             ViewBag.ErrorMessage = result.Message;
             ViewBag.XsdErrors = result.ValidationErrors;
             return View(model);

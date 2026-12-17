@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Contract xmlns="http://econtracthub.vn/schema/v1">
+  <Metadata>
+    <ContractId>HD-DEMO-003</ContractId>
+    <Title>Hợp đồng Triển khai Hạ tầng Điện toán Đám mây &amp; Bảo mật</Title>
+    <ContractType>Hợp đồng Hạ tầng Cloud</ContractType>
+    <CreatedAt>2026-12-17T15:12:27Z</CreatedAt>
+    <EffectiveDate>2026-12-18</EffectiveDate>
+    <ExpirationDate>2027-12-17</ExpirationDate>
+    <TotalValue>260000000.00</TotalValue>
+    <Currency>VND</Currency>
+    <Status>PendingSign</Status>
+    <CurrentVersion>1</CurrentVersion>
+  </Metadata>
+  <Parties>
+    <SideA>
+      <OrganizationName>Công ty TNHH Công nghệ ABC</OrganizationName>
+      <TaxCode>0312345678</TaxCode>
+      <Representative>Nguyễn Văn An</Representative>
+      <Position>Giám đốc</Position>
+      <Address>Số 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</Address>
+      <Email>bena@abc.vn</Email>
+      <Phone>0901234567</Phone>
+    </SideA>
+    <SideB>
+      <OrganizationName>Công ty Cổ phần Giải pháp XYZ</OrganizationName>
+      <TaxCode>0109876543001</TaxCode>
+      <Representative>Trần Thị Bình</Representative>
+      <Position>Tổng Giám đốc</Position>
+      <Address>Tầng 10, Tòa nhà Keangnam, Cầu Giấy, Hà Nội</Address>
+      <Email>benb@xyz.vn</Email>
+      <Phone>0987654321</Phone>
+    </SideB>
+  </Parties>
+  <Clauses>
+    <Clause order="1" id="C1">
+      <Title>Điều 1: Cấu hình hạ tầng đám mây</Title>
+      <Content>Bên A cung cấp cụm máy chủ Cloud High-Availability kèm hệ thống sao lưu tự động hàng ngày và tường lửa ứng dụng Web (WAF) cho Bên B.</Content>
+    </Clause>
+    <Clause order="2" id="C2">
+      <Title>Điều 2: Giá trị và điều kiện thanh toán</Title>
+      <Content>Giá trị hợp đồng trọn gói 12 tháng là 260.000.000 VND. Thanh toán 50% khi kích hoạt hạ tầng và 50% sau 6 tháng vận hành ổn định.</Content>
+    </Clause>
+    <Clause order="3" id="C3">
+      <Title>Điều 3: Bảo mật và cam kết SLA</Title>
+      <Content>Bên A đảm bảo tiêu chuẩn an toàn thông tin ISO 27001, cam kết SLA 99.95% và bồi thường phạt vi phạm nếu thời gian gián đoạn vượt quá ngưỡng cam kết.</Content>
+    </Clause>
+  </Clauses>
+  <Signatures />
+</Contract>

@@ -277,7 +277,7 @@
                 <div id="sideASigCard" class="p-3 rounded-3 border @(sideASig == null ? "bg-light" : (sideASig.IsValid ? "bg-success bg-opacity-10 border-success" : "bg-danger bg-opacity-10 border-danger"))">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <span class="fw-bold small text-uppercase text-primary">
-                            <i class="bi bi-building me-1"></i>Chữ ký số Bên A (@c.SideA.OrganizationName)
+                            <i class="bi @(c.SideA.IsIndividual ? "bi-person-fill" : "bi-building") me-1"></i>Chữ ký số Bên A (@c.SideA.DisplayName)
                         </span>
                         @if (sideASig == null)
                         {
@@ -310,7 +310,7 @@
                 <div id="sideBSigCard" class="p-3 rounded-3 border @(sideBSig == null ? "bg-light" : (sideBSig.IsValid ? "bg-success bg-opacity-10 border-success" : "bg-danger bg-opacity-10 border-danger"))">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <span class="fw-bold small text-uppercase text-success">
-                            <i class="bi bi-building-check me-1"></i>Chữ ký số Bên B (@c.SideB.OrganizationName)
+                            <i class="bi @(c.SideB.IsIndividual ? "bi-person-check-fill" : "bi-building-check") me-1"></i>Chữ ký số Bên B (@c.SideB.DisplayName)
                         </span>
                         @if (sideBSig == null)
                         {
@@ -373,14 +373,31 @@
         <div class="row g-4 mb-4">
             <div class="col-lg-6">
                 <div class="border rounded-3 p-3 h-100 bg-light bg-opacity-50">
-                    <h6 class="fw-bold text-primary text-uppercase mb-3">Thông tin Bên A</h6>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold text-primary text-uppercase mb-0">
+                            Thông tin Bên A@(string.IsNullOrWhiteSpace(c.SideA.RoleLabel) ? "" : $" — {c.SideA.RoleLabel}")
+                        </h6>
+                        <span class="badge @(c.SideA.IsIndividual ? "bg-info text-dark" : "bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25")">
+                            <i class="bi @(c.SideA.IsIndividual ? "bi-person-fill" : "bi-building") me-1"></i>@(c.SideA.IsIndividual ? "Cá nhân" : "Tổ chức / Doanh nghiệp")
+                        </span>
+                    </div>
                     <dl class="row small mb-0">
-                        <dt class="col-sm-4 text-muted">Tổ chức:</dt>
-                        <dd class="col-sm-8 fw-semibold">@c.SideA.OrganizationName</dd>
-                        <dt class="col-sm-4 text-muted">Mã số thuế:</dt>
-                        <dd class="col-sm-8"><code>@c.SideA.TaxCode</code></dd>
-                        <dt class="col-sm-4 text-muted">Đại diện:</dt>
-                        <dd class="col-sm-8">@c.SideA.Representative @(string.IsNullOrWhiteSpace(c.SideA.Position) ? "" : $"({c.SideA.Position})")</dd>
+                        @if (c.SideA.IsIndividual)
+                        {
+                            <dt class="col-sm-4 text-muted">Họ và tên:</dt>
+                            <dd class="col-sm-8 fw-semibold">@c.SideA.Representative</dd>
+                            <dt class="col-sm-4 text-muted">Số CCCD / MST:</dt>
+                            <dd class="col-sm-8"><code>@c.SideA.TaxCode</code></dd>
+                        }
+                        else
+                        {
+                            <dt class="col-sm-4 text-muted">Tổ chức:</dt>
+                            <dd class="col-sm-8 fw-semibold">@c.SideA.OrganizationName</dd>
+                            <dt class="col-sm-4 text-muted">Mã số thuế:</dt>
+                            <dd class="col-sm-8"><code>@c.SideA.TaxCode</code></dd>
+                            <dt class="col-sm-4 text-muted">Đại diện:</dt>
+                            <dd class="col-sm-8">@c.SideA.Representative @(string.IsNullOrWhiteSpace(c.SideA.Position) ? "" : $"({c.SideA.Position})")</dd>
+                        }
                         <dt class="col-sm-4 text-muted">Email / ĐT:</dt>
                         <dd class="col-sm-8">@c.SideA.Email @(string.IsNullOrWhiteSpace(c.SideA.Phone) ? "" : $"| {c.SideA.Phone}")</dd>
                         <dt class="col-sm-4 text-muted">Địa chỉ:</dt>
@@ -390,14 +407,31 @@
             </div>
             <div class="col-lg-6">
                 <div class="border rounded-3 p-3 h-100 bg-light bg-opacity-50">
-                    <h6 class="fw-bold text-success text-uppercase mb-3">Thông tin Bên B</h6>
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h6 class="fw-bold text-success text-uppercase mb-0">
+                            Thông tin Bên B@(string.IsNullOrWhiteSpace(c.SideB.RoleLabel) ? "" : $" — {c.SideB.RoleLabel}")
+                        </h6>
+                        <span class="badge @(c.SideB.IsIndividual ? "bg-info text-dark" : "bg-success bg-opacity-10 text-success border border-success border-opacity-25")">
+                            <i class="bi @(c.SideB.IsIndividual ? "bi-person-fill" : "bi-building") me-1"></i>@(c.SideB.IsIndividual ? "Cá nhân" : "Tổ chức / Doanh nghiệp")
+                        </span>
+                    </div>
                     <dl class="row small mb-0">
-                        <dt class="col-sm-4 text-muted">Tổ chức:</dt>
-                        <dd class="col-sm-8 fw-semibold">@c.SideB.OrganizationName</dd>
-                        <dt class="col-sm-4 text-muted">Mã số thuế:</dt>
-                        <dd class="col-sm-8"><code>@c.SideB.TaxCode</code></dd>
-                        <dt class="col-sm-4 text-muted">Đại diện:</dt>
-                        <dd class="col-sm-8">@c.SideB.Representative @(string.IsNullOrWhiteSpace(c.SideB.Position) ? "" : $"({c.SideB.Position})")</dd>
+                        @if (c.SideB.IsIndividual)
+                        {
+                            <dt class="col-sm-4 text-muted">Họ và tên:</dt>
+                            <dd class="col-sm-8 fw-semibold">@c.SideB.Representative</dd>
+                            <dt class="col-sm-4 text-muted">Số CCCD / MST:</dt>
+                            <dd class="col-sm-8"><code>@c.SideB.TaxCode</code></dd>
+                        }
+                        else
+                        {
+                            <dt class="col-sm-4 text-muted">Tổ chức:</dt>
+                            <dd class="col-sm-8 fw-semibold">@c.SideB.OrganizationName</dd>
+                            <dt class="col-sm-4 text-muted">Mã số thuế:</dt>
+                            <dd class="col-sm-8"><code>@c.SideB.TaxCode</code></dd>
+                            <dt class="col-sm-4 text-muted">Đại diện:</dt>
+                            <dd class="col-sm-8">@c.SideB.Representative @(string.IsNullOrWhiteSpace(c.SideB.Position) ? "" : $"({c.SideB.Position})")</dd>
+                        }
                         <dt class="col-sm-4 text-muted">Email / ĐT:</dt>
                         <dd class="col-sm-8">@c.SideB.Email @(string.IsNullOrWhiteSpace(c.SideB.Phone) ? "" : $"| {c.SideB.Phone}")</dd>
                         <dt class="col-sm-4 text-muted">Địa chỉ:</dt>

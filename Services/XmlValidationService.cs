@@ -57,6 +57,7 @@ public class XmlValidationService
         if (result.IsValid)
         {
             ValidateLogicalDateRules(xmlContent, result);
+            ValidateLogicalPartyRules(xmlContent, result);
         }
         return result;
     }
@@ -247,7 +248,7 @@ public class XmlValidationService
         if (rawMessage.Contains("TaxCodeType", StringComparison.OrdinalIgnoreCase)
             || rawMessage.Contains(":TaxCode'", StringComparison.OrdinalIgnoreCase))
         {
-            return $"Mã số thuế không hợp lệ (bắt buộc gồm đúng 10 hoặc 13 chữ số). Chi tiết: {rawMessage}";
+            return $"Mã số thuế / Số CCCD không hợp lệ (bắt buộc gồm 9, 10, 12 hoặc 13 chữ số). Chi tiết: {rawMessage}";
         }
 
         if (rawMessage.Contains("EmailType", StringComparison.OrdinalIgnoreCase)
@@ -385,6 +386,54 @@ public class XmlValidationService
         catch
         {
             // Bỏ qua nếu không phân tích được ngày (đã được XSD bắt trước đó)
+        }
+    }
+
+    /// <summary>
+    /// Kiểm tra ràng buộc logic chủ thể tham gia (Tổ chức vs Cá nhân):
+    /// - Nếu partyType là "Organization" (hoặc bỏ trống theo định dạng cũ) thì bắt buộc có &lt;OrganizationName&gt;.
+    /// - Nếu partyType là "Individual" (Cá nhân) thì không bắt buộc &lt;OrganizationName&gt; và &lt;Position&gt;.
+    /// </summary>
+    private static void ValidateLogicalPartyRules(string xmlContent, XmlValidationResult result)
+    {
+        try
+        {
+            var doc = XDocument.Parse(xmlContent, LoadOptions.SetLineInfo);
+            XNamespace ns = TargetNamespace;
+            var parties = doc.Root?.Element(ns + "Parties");
+            if (parties == null) return;
+
+            CheckParty(parties.Element(ns + "SideA"), "Bên A", ns, result);
+            CheckParty(parties.Element(ns + "SideB"), "Bên B", ns, result);
+        }
+        catch
+        {
+            // Bỏ qua nếu XML lỗi cú pháp (đã được XSD bắt trước đó)
+        }
+    }
+
+    private static void CheckParty(XElement? partyEl, string sideDisplay, XNamespace ns, XmlValidationResult result)
+    {
+        if (partyEl == null) return;
+
+        var partyType = partyEl.Attribute("partyType")?.Value?.Trim();
+        var isIndividual = string.Equals(partyType, "Individual", StringComparison.OrdinalIgnoreCase);
+
+        if (!isIndividual)
+        {
+            var orgName = partyEl.Element(ns + "OrganizationName")?.Value;
+            if (string.IsNullOrWhiteSpace(orgName))
+            {
+                var lineInfo = (IXmlLineInfo)partyEl;
+                result.Errors.Add(new XmlValidationError
+                {
+                    LineNumber = lineInfo.HasLineInfo() ? lineInfo.LineNumber : 0,
+                    LinePosition = lineInfo.HasLineInfo() ? lineInfo.LinePosition : 0,
+                    Severity = "Error",
+                    RawMessage = $"{partyEl.Name.LocalName} with partyType='Organization' requires non-empty <OrganizationName>.",
+                    Message = $"{sideDisplay} (Tổ chức / Doanh nghiệp) bắt buộc phải nhập Tên tổ chức / doanh nghiệp (hoặc chuyển loại chủ thể sang Cá nhân)."
+                });
+            }
         }
     }
 }
