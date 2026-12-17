@@ -112,8 +112,8 @@
     <div class="card-body p-4">
         <form asp-action="Index" method="get" class="row g-3 align-items-end">
             <div class="col-md-2">
-                <label class="form-label small fw-semibold text-muted">Mã số thuế (A / B)</label>
-                <input type="text" name="TaxCode" value="@Model.Filter.TaxCode" class="form-control" placeholder="0312345678" />
+                <label class="form-label small fw-semibold text-muted">MST / CCCD (A / B)</label>
+                <input type="text" name="TaxCode" value="@Model.Filter.TaxCode" class="form-control" placeholder="MST hoặc CCCD..." />
             </div>
 
             <div class="col-md-2">
@@ -238,11 +238,23 @@
                                 <div class="fw-semibold text-dark">@item.Title</div>
                                 <div class="small text-muted mt-1">
                                     <span class="me-2">
-                                        <strong class="text-primary">A:</strong> @item.SideA.OrganizationName (MST: @item.SideA.TaxCode)
+                                        <strong class="text-primary">A:</strong>
+                                        @item.SideA.DisplayName
+                                        @if (item.SideA.IsIndividual)
+                                        {
+                                            <span class="badge bg-light text-secondary border ms-1" style="font-size: 10px;">Cá nhân</span>
+                                        }
+                                        (@(item.SideA.IsIndividual ? "CCCD/MST" : "MST"): @item.SideA.TaxCode)
                                     </span>
                                     <br />
                                     <span>
-                                        <strong class="text-success">B:</strong> @item.SideB.OrganizationName (MST: @item.SideB.TaxCode)
+                                        <strong class="text-success">B:</strong>
+                                        @item.SideB.DisplayName
+                                        @if (item.SideB.IsIndividual)
+                                        {
+                                            <span class="badge bg-light text-secondary border ms-1" style="font-size: 10px;">Cá nhân</span>
+                                        }
+                                        (@(item.SideB.IsIndividual ? "CCCD/MST" : "MST"): @item.SideB.TaxCode)
                                     </span>
                                 </div>
                             </td>

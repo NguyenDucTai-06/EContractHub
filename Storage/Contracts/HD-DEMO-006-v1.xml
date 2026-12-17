@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Contract xmlns="http://econtracthub.vn/schema/v1">
+  <Metadata>
+    <ContractId>HD-DEMO-006</ContractId>
+    <Title>Hợp đồng Xuất khẩu Phần mềm &amp; Bảo trì Nền tảng API Tích hợp</Title>
+    <ContractType>Hợp đồng Gia công Quốc tế</ContractType>
+    <CreatedAt>2026-12-17T15:12:28Z</CreatedAt>
+    <EffectiveDate>2026-12-18</EffectiveDate>
+    <ExpirationDate>2027-12-17</ExpirationDate>
+    <TotalValue>25000.00</TotalValue>
+    <Currency>USD</Currency>
+    <Status>PendingSign</Status>
+    <CurrentVersion>1</CurrentVersion>
+  </Metadata>
+  <Parties>
+    <SideA>
+      <OrganizationName>Công ty Cổ phần Giải pháp XYZ</OrganizationName>
+      <TaxCode>0109876543001</TaxCode>
+      <Representative>Trần Thị Bình</Representative>
+      <Position>Tổng Giám đốc</Position>
+      <Address>Tầng 10, Tòa nhà Keangnam, Cầu Giấy, Hà Nội</Address>
+      <Email>benb@xyz.vn</Email>
+      <Phone>0987654321</Phone>
+    </SideA>
+    <SideB>
+      <OrganizationName>Công ty Cổ phần Công nghệ Delta</OrganizationName>
+      <TaxCode>0315556677</TaxCode>
+      <Representative>Lê Minh Đức</Representative>
+      <Position>Phó Tổng Giám đốc</Position>
+      <Address>Số 88 Võ Văn Tần, Quận 3, TP. Hồ Chí Minh</Address>
+      <Email>delta@deltatech.vn</Email>
+      <Phone>0912345678</Phone>
+    </SideB>
+  </Parties>
+  <Clauses>
+    <Clause order="1" id="C1">
+      <Title>Điều 1: Phạm vi cung cấp nền tảng API</Title>
+      <Content>Bên A (Công ty Cổ phần Giải pháp XYZ) cung cấp bộ API tích hợp dữ liệu XML chuẩn quốc tế và dịch vụ vận hành kỹ thuật cho Bên B (Công ty Cổ phần Công nghệ Delta).</Content>
+    </Clause>
+    <Clause order="2" id="C2">
+      <Title>Điều 2: Giá trị hợp đồng bằng USD và thanh toán</Title>
+      <Content>Tổng giá trị hợp đồng là 25.000 USD, thanh toán qua chuyển khoản ngân hàng theo tỷ giá bán ra của Vietcombank tại ngày lập hóa đơn.</Content>
+    </Clause>
+    <Clause order="3" id="C3">
+      <Title>Điều 3: Bảo hành, bản quyền và phạt vi phạm</Title>
+      <Content>Bên A bảo hành mã nguồn trong 12 tháng, đảm bảo không vi phạm bản quyền bên thứ ba; mức phạt vi phạm tiến độ tối đa 8% giá trị phần nghĩa vụ bị vi phạm.</Content>
+    </Clause>
+  </Clauses>
+  <Signatures><Signature Id="Signature-SideA" xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/TR/1999/REC-xpath-19991116"><XPath xmlns:c="http://econtracthub.vn/schema/v1">not(ancestor-or-self::c:Signatures)</XPath></Transform><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>l0gyD8zq9RIQOVNocwcuyOvVXAzAWdO/TS0qgT4Cbl4=</DigestValue></Reference><Reference URI="#SignerInfo-SideA"><Transforms><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>2RY2jQ4/pBhadP8w9JETVP8PDsomxfHWTEHJTK7OGJQ=</DigestValue></Reference></SignedInfo><SignatureValue>UZHZvxa7mB//SybdXzX1sHVCFfativipnyArCEx/bYAnWIyZELd+Wn05TPkv53MszLY/495YPjxkwLsM+VYh9EMe0sz61WBuxR4x+L0pqE4VEpQBnIKrmm9ANhtOTQgOygSaKQM6EMTefNxYiLBU5jaMPxQ3J6oGgrlZ1RMXKwPy/Ea28bh3ZNsV6d1a+ycMTGQLkhRHQf9I5BbnZhdiloXQoZBKqrJtGT5VOvEiA00pjzFrrdy2lu/rnfRHcBUzo/UzTT0yo0gPC9yGNyHDB/gsEvT+u1G/dDK+97iaDtynxaU5fLS5+pF66I8pwjGBwpO0M6a3VW2/YMYe7b1+4w==</SignatureValue><KeyInfo><KeyName>SideA|benb@xyz.vn</KeyName><KeyValue><RSAKeyValue><Modulus>xWx/MHaAm/jyX26gYjzX+Iu+jkSLPkl/X6bRJxgxMsucqaCw0Lb3Z8oP8p40f1rrsQyl3egPvl1c40sfCbCkpnR2j18Jg2E7k0h5QrQ6ynxzI8n79+EJI/5QLeRYhMpYLRlSh/jKJIiExaq2cavV3st2H35Ctl03oYFfccv3lOGYK3XRE22hA4+JBWAJ2sDAK1bJO35BQqJkTveJNLivOkg5zQxnwag2H0aYfcjukTC85p1gzXmPB5biC4yphh97yWI0gqNW/LMctApRnr/DfF0j0nxK4lL0Ou4QVlVYUVvma05MJspXEzMMjrYOFhkTxXQUensoHEE/GX1s4eKrmQ==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue></KeyInfo><Object Id="SignerInfo-SideA"><SignerInfo Role="SideA" Email="benb@xyz.vn" FullName="Trần Thị Bình (Đại diện Bên B)" OrganizationName="Công ty Cổ phần Giải pháp XYZ" SignedAt="2026-12-17T15:12:28Z" xmlns="http://econtracthub.vn/schema/v1" /></Object></Signature><Signature Id="Signature-SideB" xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/TR/1999/REC-xpath-19991116"><XPath xmlns:c="http://econtracthub.vn/schema/v1">not(ancestor-or-self::c:Signatures)</XPath></Transform><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>l0gyD8zq9RIQOVNocwcuyOvVXAzAWdO/TS0qgT4Cbl4=</DigestValue></Reference><Reference URI="#SignerInfo-SideB"><Transforms><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>qWvvL/GFh0GGwqC9YpwtZ/c9y2z2ockiMYAkIxOISbc=</DigestValue></Reference></SignedInfo><SignatureValue>OtNRuK93qAJ1J2IrKizbDEM9P5BW7dcI0YF1d2J7xCPko6wtssqS1hoYARnAIY4xlxKNNUJn7yL2SrUIp+OJB2YMWJ7OmqA85oM6q22OHooRnx4ewZcz/q6co2Mgs8GjSdKps6Cm2lScFfM2xbuz9KlgpCl+md5ETYPO58SlA7yASk0IREQnEBQAfkgOzHAfXQ/uRXsmbaaguU7jMi/65etqDHfIphiEV2GeRJEHpwxD+UIoSSYU7Uo/If3drgtvqrTcff4CS397SAQwvw1hgNsIaNVZ+mLXD89WJk/WpBZWmI8Q8uHqDQEUc4tQte9oEmVYGkq5lBksaIMdVmGdJA==</SignatureValue><KeyInfo><KeyName>SideB|delta@deltatech.vn</KeyName><KeyValue><RSAKeyValue><Modulus>wXBB78BOCbCcX9pK1HoQWNtHq+lcor7/7QgfEE6csFqyeExaHMVGmW1f+2kFXu2AFDEUiIluzpywG3lQVFO9834aWVNyEBMojeUPdL/09ovXITPSgsLOv4hjbwCIxPX2ZkEzycu4QroFnopgMNgjgbux/bSc4Hc1fE57MM75XKnjilvfjUjwskiXdyRSNLdB+vHHa3t0RtsjnyuRKWsGRi0/hFGJDXdr2jf601P1NppwzrYBSy5GZWLOqOIco/7XMx6OdckfvC6HiAG9atxLsFAiMh/sZkeEabfjHt29gZOO5CCsDLRjm+oXyCdKheCaVDaSbuPUvsHbcOyHF3EUFQ==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue></KeyInfo><Object Id="SignerInfo-SideB"><SignerInfo Role="SideB" Email="delta@deltatech.vn" FullName="Lê Minh Đức (Đại diện Delta Tech)" OrganizationName="Công ty Cổ phần Công nghệ Delta" SignedAt="2026-12-17T15:12:28Z" xmlns="http://econtracthub.vn/schema/v1" /></Object></Signature></Signatures>
+</Contract>

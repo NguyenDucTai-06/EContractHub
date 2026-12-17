@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Contract xmlns="http://econtracthub.vn/schema/v1">
+  <Metadata>
+    <ContractId>HD-DEMO-001</ContractId>
+    <Title>Hợp đồng Cung cấp Dịch vụ Bảo trì Hệ thống ERP</Title>
+    <ContractType>Hợp đồng Dịch vụ CNTT</ContractType>
+    <CreatedAt>2026-12-17T15:12:26Z</CreatedAt>
+    <EffectiveDate>2026-12-19</EffectiveDate>
+    <ExpirationDate>2027-12-17</ExpirationDate>
+    <TotalValue>120000000.00</TotalValue>
+    <Currency>VND</Currency>
+    <Status>Draft</Status>
+    <CurrentVersion>1</CurrentVersion>
+  </Metadata>
+  <Parties>
+    <SideA>
+      <OrganizationName>Công ty TNHH Công nghệ ABC</OrganizationName>
+      <TaxCode>0312345678</TaxCode>
+      <Representative>Nguyễn Văn An</Representative>
+      <Position>Giám đốc</Position>
+      <Address>Số 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</Address>
+      <Email>bena@abc.vn</Email>
+      <Phone>0901234567</Phone>
+    </SideA>
+    <SideB>
+      <OrganizationName>Công ty Cổ phần Giải pháp XYZ</OrganizationName>
+      <TaxCode>0109876543001</TaxCode>
+      <Representative>Trần Thị Bình</Representative>
+      <Position>Tổng Giám đốc</Position>
+      <Address>Tầng 10, Tòa nhà Keangnam, Cầu Giấy, Hà Nội</Address>
+      <Email>benb@xyz.vn</Email>
+      <Phone>0987654321</Phone>
+    </SideB>
+  </Parties>
+  <Clauses>
+    <Clause order="1" id="C1">
+      <Title>Điều 1: Phạm vi dịch vụ bảo trì</Title>
+      <Content>Bên A cung cấp dịch vụ bảo trì định kỳ, vá lỗi bảo mật và tối ưu hiệu năng hệ thống ERP đang vận hành tại Bên B trong suốt thời hạn hợp đồng.</Content>
+    </Clause>
+    <Clause order="2" id="C2">
+      <Title>Điều 2: Giá trị hợp đồng và lịch thanh toán</Title>
+      <Content>Tổng giá trị dịch vụ là 120.000.000 VND (đã bao gồm VAT). Bên B thanh toán chia làm 2 đợt qua chuyển khoản ngân hàng trong vòng 15 ngày kể từ khi nhận hóa đơn điện tử hợp lệ.</Content>
+    </Clause>
+    <Clause order="3" id="C3">
+      <Title>Điều 3: Bảo mật thông tin doanh nghiệp</Title>
+      <Content>Hai bên cam kết bảo mật tuyệt đối toàn bộ dữ liệu kế toán, tài chính và thông tin khách hàng phát sinh trong quá trình thực hiện dịch vụ bảo trì.</Content>
+    </Clause>
+  </Clauses>
+  <Signatures />
+</Contract>

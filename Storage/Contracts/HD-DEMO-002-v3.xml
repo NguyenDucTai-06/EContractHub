@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Contract xmlns="http://econtracthub.vn/schema/v1">
+  <Metadata>
+    <ContractId>HD-DEMO-002</ContractId>
+    <Title>Hợp đồng Phát triển Cổng Dịch vụ Khách hàng Mobile App</Title>
+    <ContractType>Hợp đồng Phát triển Phần mềm</ContractType>
+    <CreatedAt>2026-12-17T15:12:27Z</CreatedAt>
+    <EffectiveDate>2026-12-20</EffectiveDate>
+    <ExpirationDate>2027-12-17</ExpirationDate>
+    <TotalValue>480000000.00</TotalValue>
+    <Currency>VND</Currency>
+    <Status>Draft</Status>
+    <CurrentVersion>3</CurrentVersion>
+  </Metadata>
+  <Parties>
+    <SideA>
+      <OrganizationName>Công ty TNHH Công nghệ ABC</OrganizationName>
+      <TaxCode>0312345678</TaxCode>
+      <Representative>Nguyễn Văn An</Representative>
+      <Position>Giám đốc</Position>
+      <Address>Số 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</Address>
+      <Email>bena@abc.vn</Email>
+      <Phone>0901234567</Phone>
+    </SideA>
+    <SideB>
+      <OrganizationName>Công ty Cổ phần Giải pháp XYZ</OrganizationName>
+      <TaxCode>0109876543001</TaxCode>
+      <Representative>Trần Thị Bình</Representative>
+      <Position>Tổng Giám đốc</Position>
+      <Address>Tầng 10, Tòa nhà Keangnam, Cầu Giấy, Hà Nội</Address>
+      <Email>benb@xyz.vn</Email>
+      <Phone>0987654321</Phone>
+    </SideB>
+  </Parties>
+  <Clauses>
+    <Clause order="1" id="C1">
+      <Title>Điều 1: Đối tượng và phạm vi phát triển phần mềm</Title>
+      <Content>Bên A thiết kế, lập trình và bàn giao ứng dụng Mobile App (iOS/Android) cùng cổng quản trị Web phục vụ chăm sóc khách hàng của Bên B.</Content>
+    </Clause>
+    <Clause order="2" id="C2">
+      <Title>Điều 2: Giá trị hợp đồng và phương thức thanh toán</Title>
+      <Content>Tổng giá trị hợp đồng chốt ở mức 480.000.000 VND (bao gồm gói SLA 12 tháng). Bên B thanh toán trong vòng 30 ngày kể từ ngày ký biên bản nghiệm thu từng đợt.</Content>
+    </Clause>
+    <Clause order="3" id="C3">
+      <Title>Điều 3: Tiến độ bàn giao và nghiệm thu</Title>
+      <Content>Thời gian triển khai điều chỉnh thành 20 tuần, bao gồm đào tạo chuyển giao vận hành và tài liệu kỹ thuật đầy đủ.</Content>
+    </Clause>
+    <Clause order="4" id="C5">
+      <Title>Điều 4: Cam kết chất lượng dịch vụ (SLA) và bảo mật dữ liệu</Title>
+      <Content>Bên A cam kết thời gian hoạt động hệ thống đạt tối thiểu 99.9%/tháng, hỗ trợ xử lý sự cố mức nghiêm trọng trong vòng 2 giờ và tuân thủ nghiêm quy định bảo mật dữ liệu cá nhân.</Content>
+    </Clause>
+  </Clauses>
+  <Signatures />
+</Contract>

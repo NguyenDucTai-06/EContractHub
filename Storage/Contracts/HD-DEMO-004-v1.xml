@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Contract xmlns="http://econtracthub.vn/schema/v1">
+  <Metadata>
+    <ContractId>HD-DEMO-004</ContractId>
+    <Title>Hợp đồng Tư vấn Chuyển đổi Số &amp; An toàn Thông tin</Title>
+    <ContractType>Hợp đồng Tư vấn</ContractType>
+    <CreatedAt>2026-12-17T15:12:27Z</CreatedAt>
+    <EffectiveDate>2026-12-18</EffectiveDate>
+    <ExpirationDate>2027-09-17</ExpirationDate>
+    <TotalValue>350000000.00</TotalValue>
+    <Currency>VND</Currency>
+    <Status>PendingSign</Status>
+    <CurrentVersion>1</CurrentVersion>
+  </Metadata>
+  <Parties>
+    <SideA>
+      <OrganizationName>Công ty TNHH Công nghệ ABC</OrganizationName>
+      <TaxCode>0312345678</TaxCode>
+      <Representative>Nguyễn Văn An</Representative>
+      <Position>Giám đốc</Position>
+      <Address>Số 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</Address>
+      <Email>bena@abc.vn</Email>
+      <Phone>0901234567</Phone>
+    </SideA>
+    <SideB>
+      <OrganizationName>Công ty Cổ phần Giải pháp XYZ</OrganizationName>
+      <TaxCode>0109876543001</TaxCode>
+      <Representative>Trần Thị Bình</Representative>
+      <Position>Tổng Giám đốc</Position>
+      <Address>Tầng 10, Tòa nhà Keangnam, Cầu Giấy, Hà Nội</Address>
+      <Email>benb@xyz.vn</Email>
+      <Phone>0987654321</Phone>
+    </SideB>
+  </Parties>
+  <Clauses>
+    <Clause order="1" id="C1">
+      <Title>Điều 1: Nội dung tư vấn chuyển đổi số</Title>
+      <Content>Bên A thực hiện khảo sát quy trình nghiệp vụ, đánh giá mức độ trưởng thành số và xây dựng lộ trình chuyển đổi số giai đoạn 2026-2028 cho Bên B.</Content>
+    </Clause>
+    <Clause order="2" id="C2">
+      <Title>Điều 2: Phí tư vấn và tiến độ thanh toán</Title>
+      <Content>Tổng phí tư vấn là 350.000.000 VND, thanh toán trong 15 ngày làm việc sau khi bàn giao báo cáo khảo sát và lộ trình tổng thể.</Content>
+    </Clause>
+    <Clause order="3" id="C3">
+      <Title>Điều 3: Quyền sở hữu trí tuệ và bảo mật</Title>
+      <Content>Toàn bộ tài liệu tư vấn bàn giao thuộc quyền sử dụng của Bên B. Hai bên cam kết bảo mật toàn bộ thông tin nội bộ trong vòng 3 năm kể từ ngày kết thúc hợp đồng.</Content>
+    </Clause>
+  </Clauses>
+  <Signatures><Signature Id="Signature-SideA" xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/TR/1999/REC-xpath-19991116"><XPath xmlns:c="http://econtracthub.vn/schema/v1">not(ancestor-or-self::c:Signatures)</XPath></Transform><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>VkiZ9ZheUwk9PSYzZcFCR6vayxzmiqezqnklQMkrTYQ=</DigestValue></Reference><Reference URI="#SignerInfo-SideA"><Transforms><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>8fgpR+IRSjyg5PDNaML4CVJnevbwrNnfX2HrmD9ncdU=</DigestValue></Reference></SignedInfo><SignatureValue>ghijfCHwbgElkaaBigFV9ysRWbLr9dGKeb6QsCAuAwo2kzgKMP0IYgtJTRq4TCN65SGIEaK5sX69NJBmKAeGHXiFv3URjRLs5qK8YM46txbXaWCS77RSEEeBSAU1QfKNof+pCB0ji2eJgp1QDACuOqBlQA25DRAPdB8ZVMjaKYJBuvgn0T2gmLsuv0ZAAO6BrG+085nWq+Je2YJdlkJFmqGLEvsx1bUlnrZV8kCqi2/sJeJJFRAGMgiYh4n4xIr98/pirmK22J7xccphXv21ZK6wvBOFGgtTGw75JQxMn7hR0/KjDUYn7aXu8izJ4vnjyTnuFIesPJ6fWuZiXLG8EQ==</SignatureValue><KeyInfo><KeyName>SideA|bena@abc.vn</KeyName><KeyValue><RSAKeyValue><Modulus>yf5XkxUn37refy0N5f/maawQPXYuXMb7iSxZ4QkdA2h71n6BEL7oVRcNVXFLZ4hR4W7URWajRM850Ub99fAUNf/dfu1mn28UJ/KH0qZyDCIY9a1s4hA2QlmkA2QCs5y0KAH5mvtE2/lSjzqxPkT2crsD+5eLpD/SRO9L7fnDO3Lbv+Dovk6WGZHwwLnkfmyvdMFNRqKSrb5svLbc+FbUvyy6909Bm+g4TdSDmccnO6lsyMgheNwjeoGL9XdE2jWV4OuwXdwHIfFh/H79uDL3DMnXaqMQuaA23EpsVzJN6PgglGltAvldoD2PL183HXcGu4Wou4NnF8Cp+zZxWFDO9Q==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue></KeyInfo><Object Id="SignerInfo-SideA"><SignerInfo Role="SideA" Email="bena@abc.vn" FullName="Nguyễn Văn An (Đại diện Bên A)" OrganizationName="Công ty TNHH Công nghệ ABC" SignedAt="2026-12-17T15:12:27Z" xmlns="http://econtracthub.vn/schema/v1" /></Object></Signature></Signatures>
+</Contract>

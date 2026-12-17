@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Contract xmlns="http://econtracthub.vn/schema/v1">
+  <Metadata>
+    <ContractId>HD-DEMO-008</ContractId>
+    <Title>Hợp đồng Thuê Thiết bị Máy chủ Dự phòng Ngắn hạn</Title>
+    <ContractType>Hợp đồng Thuê Thiết bị</ContractType>
+    <CreatedAt>2026-12-17T15:12:28Z</CreatedAt>
+    <EffectiveDate>2026-12-21</EffectiveDate>
+    <ExpirationDate>2027-03-17</ExpirationDate>
+    <TotalValue>85000000.00</TotalValue>
+    <Currency>VND</Currency>
+    <Status>Cancelled</Status>
+    <CurrentVersion>1</CurrentVersion>
+  </Metadata>
+  <Parties>
+    <SideA>
+      <OrganizationName>Công ty TNHH Công nghệ ABC</OrganizationName>
+      <TaxCode>0312345678</TaxCode>
+      <Representative>Nguyễn Văn An</Representative>
+      <Position>Giám đốc</Position>
+      <Address>Số 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</Address>
+      <Email>bena@abc.vn</Email>
+      <Phone>0901234567</Phone>
+    </SideA>
+    <SideB>
+      <OrganizationName>Công ty Cổ phần Công nghệ Delta</OrganizationName>
+      <TaxCode>0315556677</TaxCode>
+      <Representative>Lê Minh Đức</Representative>
+      <Position>Phó Tổng Giám đốc</Position>
+      <Address>Số 88 Võ Văn Tần, Quận 3, TP. Hồ Chí Minh</Address>
+      <Email>delta@deltatech.vn</Email>
+      <Phone>0912345678</Phone>
+    </SideB>
+  </Parties>
+  <Clauses>
+    <Clause order="1" id="C1">
+      <Title>Điều 1: Danh mục thiết bị máy chủ cho thuê</Title>
+      <Content>Bên A cho Bên B thuê 02 máy chủ vật lý cấu hình dự phòng đặt tại Trung tâm dữ liệu tiêu chuẩn Tier 3 trong 03 tháng.</Content>
+    </Clause>
+    <Clause order="2" id="C2">
+      <Title>Điều 2: Giá thuê và bảo hành thiết bị</Title>
+      <Content>Tổng giá thuê là 85.000.000 VND. Bên A chịu trách nhiệm bảo hành và thay thế linh kiện hỏng hóc trong vòng 4 giờ làm việc.</Content>
+    </Clause>
+  </Clauses>
+  <Signatures />
+</Contract>

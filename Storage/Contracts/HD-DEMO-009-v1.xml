@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Contract xmlns="http://econtracthub.vn/schema/v1">
+  <Metadata>
+    <ContractId>HD-DEMO-009</ContractId>
+    <Title>Hợp đồng Cung cấp Thiết bị Mạng &amp; Tường lửa Doanh nghiệp</Title>
+    <ContractType>Hợp đồng Mua bán Thiết bị</ContractType>
+    <CreatedAt>2026-12-17T15:12:28Z</CreatedAt>
+    <EffectiveDate>2026-12-18</EffectiveDate>
+    <ExpirationDate>2027-12-17</ExpirationDate>
+    <TotalValue>920000000.00</TotalValue>
+    <Currency>VND</Currency>
+    <Status>PendingSign</Status>
+    <CurrentVersion>1</CurrentVersion>
+  </Metadata>
+  <Parties>
+    <SideA>
+      <OrganizationName>Công ty TNHH Công nghệ ABC</OrganizationName>
+      <TaxCode>0312345678</TaxCode>
+      <Representative>Nguyễn Văn An</Representative>
+      <Position>Giám đốc</Position>
+      <Address>Số 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</Address>
+      <Email>bena@abc.vn</Email>
+      <Phone>0901234567</Phone>
+    </SideA>
+    <SideB>
+      <OrganizationName>Công ty Cổ phần Giải pháp XYZ</OrganizationName>
+      <TaxCode>0109876543001</TaxCode>
+      <Representative>Trần Thị Bình</Representative>
+      <Position>Tổng Giám đốc</Position>
+      <Address>Tầng 10, Tòa nhà Keangnam, Cầu Giấy, Hà Nội</Address>
+      <Email>benb@xyz.vn</Email>
+      <Phone>0987654321</Phone>
+    </SideB>
+  </Parties>
+  <Clauses>
+    <Clause order="1" id="C1">
+      <Title>Điều 1: Chủng loại thiết bị và bảo hành chính hãng</Title>
+      <Content>Bên A cung cấp, lắp đặt và cấu hình 02 thiết bị tường lửa thế hệ mới (Next-Gen Firewall) kèm bảo hành chính hãng 24 tháng.</Content>
+    </Clause>
+    <Clause order="2" id="C2">
+      <Title>Điều 2: Giá trị hợp đồng và thanh toán</Title>
+      <Content>Tổng giá trị thiết bị và dịch vụ lắp đặt là 920.000.000 VND, thanh toán trong vòng 15 ngày sau khi nghiệm thu bàn giao.</Content>
+    </Clause>
+    <Clause order="3" id="C3">
+      <Title>Điều 3: Bảo mật cấu hình hệ thống</Title>
+      <Content>Bên A bàn giao toàn bộ tài khoản quản trị và cam kết bảo mật sơ đồ mạng cũng như cấu hình tường lửa của Bên B.</Content>
+    </Clause>
+  </Clauses>
+  <Signatures><Signature Id="Signature-SideA" xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/TR/1999/REC-xpath-19991116"><XPath xmlns:c="http://econtracthub.vn/schema/v1">not(ancestor-or-self::c:Signatures)</XPath></Transform><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>BCM/4ZKluIMOBg1XOLFr0i9Wa9d5bB5Xr3+sSFBPzqQ=</DigestValue></Reference><Reference URI="#SignerInfo-SideA"><Transforms><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>qFyVwlS+UlFHVBPKJD7pHm/782d3qCp0p10hBRjK5xA=</DigestValue></Reference></SignedInfo><SignatureValue>ozYE0s+u8jYppj/HzjG7/9YHsVPD9xbHelrfd4W+chlRNUxK9U3nwQA6i/Be6dY9x4ryeSypbODTzVRVQPbBwlqbj8SvhtSyRg4RbDQ3j7cRwL9QyySfwdCq+IGBG1C1ECEaqN41e3AlfOGNHOXQLijvpkOeFzravJaerEosc3pomt4qd+Y0AnJJqIwoJTyuJwe75z3WMBp8Fw1m6HkyJ9htTTM7BvuKTU3fFSQtyiyV7cCoukljSYqLv6pfLEn+kjueGFdSTQJ7rsA0KDuZXXtvgAwIFz/xE9096GVzIaPpeRKFtJ2swboKHSsTSKfkdc5zwgetwY++nqgXrHEGmw==</SignatureValue><KeyInfo><KeyName>SideA|bena@abc.vn</KeyName><KeyValue><RSAKeyValue><Modulus>yf5XkxUn37refy0N5f/maawQPXYuXMb7iSxZ4QkdA2h71n6BEL7oVRcNVXFLZ4hR4W7URWajRM850Ub99fAUNf/dfu1mn28UJ/KH0qZyDCIY9a1s4hA2QlmkA2QCs5y0KAH5mvtE2/lSjzqxPkT2crsD+5eLpD/SRO9L7fnDO3Lbv+Dovk6WGZHwwLnkfmyvdMFNRqKSrb5svLbc+FbUvyy6909Bm+g4TdSDmccnO6lsyMgheNwjeoGL9XdE2jWV4OuwXdwHIfFh/H79uDL3DMnXaqMQuaA23EpsVzJN6PgglGltAvldoD2PL183HXcGu4Wou4NnF8Cp+zZxWFDO9Q==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue></KeyInfo><Object Id="SignerInfo-SideA"><SignerInfo Role="SideA" Email="bena@abc.vn" FullName="Nguyễn Văn An (Đại diện Bên A)" OrganizationName="Công ty TNHH Công nghệ ABC" SignedAt="2026-12-17T15:12:28Z" xmlns="http://econtracthub.vn/schema/v1" /></Object></Signature><Signature Id="Signature-SideB" xmlns="http://www.w3.org/2000/09/xmldsig#"><SignedInfo><CanonicalizationMethod Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /><SignatureMethod Algorithm="http://www.w3.org/2001/04/xmldsig-more#rsa-sha256" /><Reference URI=""><Transforms><Transform Algorithm="http://www.w3.org/2000/09/xmldsig#enveloped-signature" /><Transform Algorithm="http://www.w3.org/TR/1999/REC-xpath-19991116"><XPath xmlns:c="http://econtracthub.vn/schema/v1">not(ancestor-or-self::c:Signatures)</XPath></Transform><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>BCM/4ZKluIMOBg1XOLFr0i9Wa9d5bB5Xr3+sSFBPzqQ=</DigestValue></Reference><Reference URI="#SignerInfo-SideB"><Transforms><Transform Algorithm="http://www.w3.org/2001/10/xml-exc-c14n#" /></Transforms><DigestMethod Algorithm="http://www.w3.org/2001/04/xmlenc#sha256" /><DigestValue>QE2lblCCORrdqF84oa3NsnDMUuUvQSi9uY0nMFrgqHM=</DigestValue></Reference></SignedInfo><SignatureValue>QevQua7OO8VY4cdYiZXyza0gXe+ooxnKktSuwj4Un1J+ktqwRUc4FdpjqsrY6ckMFGuxBbO1xtUwBiVAypSsJWQ7DhmZ8pZ++RY/wngcRjnhz3k14Drw5si18icTR6Mso75RAKzsrY6O4oVKSkaLwPAi2/1saqy/Z4eufqCKVQuc36lKydDkW70wiOdkv6LPTIONcOmM6RyUbtBARs6C1E3V4F+Nt+Aa2CdJMAiRIU0FPFhC28/aJRPOyIV95qPcBoMpVlCISOhrapggIX6s/7nvkBfQddjNZU2nD07USwMuWefYGPl7l+wwQU/UyzP3MU+kMvUqtcWvMeCDKS05Hg==</SignatureValue><KeyInfo><KeyName>SideB|benb@xyz.vn</KeyName><KeyValue><RSAKeyValue><Modulus>xWx/MHaAm/jyX26gYjzX+Iu+jkSLPkl/X6bRJxgxMsucqaCw0Lb3Z8oP8p40f1rrsQyl3egPvl1c40sfCbCkpnR2j18Jg2E7k0h5QrQ6ynxzI8n79+EJI/5QLeRYhMpYLRlSh/jKJIiExaq2cavV3st2H35Ctl03oYFfccv3lOGYK3XRE22hA4+JBWAJ2sDAK1bJO35BQqJkTveJNLivOkg5zQxnwag2H0aYfcjukTC85p1gzXmPB5biC4yphh97yWI0gqNW/LMctApRnr/DfF0j0nxK4lL0Ou4QVlVYUVvma05MJspXEzMMjrYOFhkTxXQUensoHEE/GX1s4eKrmQ==</Modulus><Exponent>AQAB</Exponent></RSAKeyValue></KeyValue></KeyInfo><Object Id="SignerInfo-SideB"><SignerInfo Role="SideB" Email="benb@xyz.vn" FullName="Trần Thị Bình (Đại diện Bên B)" OrganizationName="Công ty Cổ phần Giải pháp XYZ" SignedAt="2026-12-17T15:12:28Z" xmlns="http://econtracthub.vn/schema/v1" /></Object></Signature></Signatures>
+</Contract>

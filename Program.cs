@@ -80,6 +80,13 @@ namespace EContractHub
 
             // Tự động tạo Database EContractHubDB, đồng bộ constraint & mã hóa PrivateKeyXml khi khởi động app
             DbSeeder.Seed(app.Services);
+            // Tự động nạp bộ dữ liệu demo đầy đủ các trường hợp vào SQL Server & Storage/Contracts/ (chỉ chạy khi bảng Contracts đang trống)
+            DemoDataSeeder.SeedAsync(app.Services).GetAwaiter().GetResult();
+
+            if (args.Any(a => string.Equals(a, "--seed-only", StringComparison.OrdinalIgnoreCase)))
+            {
+                return;
+            }
 
             // Global Exception Handling thân thiện cho cả API (JSON) và MVC (trang tiếng Việt)
             app.UseExceptionHandler(errorApp =>

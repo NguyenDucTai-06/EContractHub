@@ -39,6 +39,47 @@
             const btnAdd = document.getElementById('btnAddClause');
             let nextIdSeq = Date.now() % 10000;
 
+            function applyPartyTypeUi(side, partyType) {
+                const isInd = partyType === 'Individual';
+                const prefix = side === 'SideA' ? 'sideA' : 'sideB';
+                const orgClass = side === 'SideA' ? '.side-a-org-only' : '.side-b-org-only';
+
+                document.querySelectorAll(orgClass).forEach(el => {
+                    el.classList.toggle('d-none', isInd);
+                });
+
+                const repCol = document.getElementById(`${prefix}RepCol`);
+                if (repCol) {
+                    repCol.classList.toggle('col-md-12', isInd);
+                    repCol.classList.toggle('col-md-6', !isInd);
+                }
+
+                const taxLabel = document.getElementById(`${prefix}TaxLabel`);
+                const repLabel = document.getElementById(`${prefix}RepLabel`);
+                const addrLabel = document.getElementById(`${prefix}AddrLabel`);
+
+                if (taxLabel) {
+                    taxLabel.innerHTML = (isInd
+                        ? 'Số CCCD / CMND (9 hoặc 12 số) / MST cá nhân'
+                        : 'Mã số thuế (10 hoặc 13 số)') + ' <span class="text-danger">*</span>';
+                }
+                if (repLabel) {
+                    repLabel.innerHTML = (isInd ? 'Họ và tên cá nhân' : 'Người đại diện') + ' <span class="text-danger">*</span>';
+                }
+                if (addrLabel) {
+                    addrLabel.innerHTML = (isInd ? 'Địa chỉ thường trú / liên hệ' : 'Địa chỉ trụ sở') + ' <span class="text-danger">*</span>';
+                }
+            }
+
+            document.querySelectorAll('.party-type-radio').forEach(radio => {
+                radio.addEventListener('change', function () {
+                    applyPartyTypeUi(this.dataset.side, this.value);
+                });
+            });
+
+            applyPartyTypeUi('SideA', document.querySelector('input[name="SideA.PartyType"]:checked')?.value || 'Organization');
+            applyPartyTypeUi('SideB', document.querySelector('input[name="SideB.PartyType"]:checked')?.value || 'Organization');
+
             function reindexClauses() {
                 const rows = container.querySelectorAll('.clause-row');
                 rows.forEach((row, idx) => {

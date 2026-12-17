@@ -43,7 +43,7 @@
 
   <xs:complexType name="PartyType">
     <xs:sequence>
-      <xs:element name="OrganizationName" type="tns:NonEmptySingleLineType" minOccurs="1" maxOccurs="1" />
+      <xs:element name="OrganizationName" type="tns:NonEmptySingleLineType" minOccurs="0" maxOccurs="1" />
       <xs:element name="TaxCode" type="tns:TaxCodeType" minOccurs="1" maxOccurs="1" />
       <xs:element name="Representative" type="tns:NonEmptySingleLineType" minOccurs="1" maxOccurs="1" />
       <xs:element name="Position" type="xs:string" minOccurs="0" maxOccurs="1" />
@@ -51,6 +51,8 @@
       <xs:element name="Email" type="tns:EmailType" minOccurs="1" maxOccurs="1" />
       <xs:element name="Phone" type="tns:PhoneType" minOccurs="0" maxOccurs="1" />
     </xs:sequence>
+    <xs:attribute name="partyType" type="tns:PartyCategoryType" use="optional" />
+    <xs:attribute name="roleLabel" type="xs:string" use="optional" />
   </xs:complexType>
 
   <!-- Danh sách điều khoản: bắt buộc ít nhất 1 điều khoản -->
@@ -94,10 +96,18 @@
     </xs:restriction>
   </xs:simpleType>
 
-  <!-- Mã số thuế Việt Nam: đúng 10 chữ số hoặc 13 chữ số -->
+  <!-- Loại chủ thể tham gia: Tổ chức / Doanh nghiệp hoặc Cá nhân -->
+  <xs:simpleType name="PartyCategoryType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="Organization" />
+      <xs:enumeration value="Individual" />
+    </xs:restriction>
+  </xs:simpleType>
+
+  <!-- Mã định danh pháp lý: MST doanh nghiệp (10 hoặc 13 chữ số) hoặc CCCD/CMND cá nhân (9 hoặc 12 chữ số) -->
   <xs:simpleType name="TaxCodeType">
     <xs:restriction base="xs:string">
-      <xs:pattern value="[0-9]{10}([0-9]{3})?" />
+      <xs:pattern value="[0-9]{9}|[0-9]{10}|[0-9]{12}|[0-9]{13}" />
     </xs:restriction>
   </xs:simpleType>
 

@@ -606,11 +606,25 @@
             <div class="section-heading">I. Thông tin các bên tham gia ký kết</div>
 
             <xsl:apply-templates select="c:Parties/c:SideA">
-              <xsl:with-param name="partyTitle" select="'BÊN A (BÊN CUNG CẤP / BÊN THỨ NHẤT)'" />
+              <xsl:with-param name="partyTitle">
+                <xsl:choose>
+                  <xsl:when test="string-length(normalize-space(c:Parties/c:SideA/@roleLabel)) &gt; 0">
+                    <xsl:value-of select="concat('BÊN A (', c:Parties/c:SideA/@roleLabel, ')')" />
+                  </xsl:when>
+                  <xsl:otherwise>BÊN A (BÊN CUNG CẤP / BÊN THỨ NHẤT)</xsl:otherwise>
+                </xsl:choose>
+              </xsl:with-param>
             </xsl:apply-templates>
 
             <xsl:apply-templates select="c:Parties/c:SideB">
-              <xsl:with-param name="partyTitle" select="'BÊN B (BÊN SỬ DỤNG / BÊN THỨ HAI)'" />
+              <xsl:with-param name="partyTitle">
+                <xsl:choose>
+                  <xsl:when test="string-length(normalize-space(c:Parties/c:SideB/@roleLabel)) &gt; 0">
+                    <xsl:value-of select="concat('BÊN B (', c:Parties/c:SideB/@roleLabel, ')')" />
+                  </xsl:when>
+                  <xsl:otherwise>BÊN B (BÊN SỬ DỤNG / BÊN THỨ HAI)</xsl:otherwise>
+                </xsl:choose>
+              </xsl:with-param>
             </xsl:apply-templates>
 
             <!-- Phần II: Bảng điều khoản hợp đồng -->
@@ -694,31 +708,47 @@
     </html>
   </xsl:template>
 
-  <!-- Template hiển thị thông tin Bên A / Bên B -->
+  <!-- Template hiển thị thông tin Bên A / Bên B (hỗ trợ cả Tổ chức và Cá nhân) -->
   <xsl:template match="c:SideA | c:SideB">
     <xsl:param name="partyTitle" />
+    <xsl:variable name="isInd" select="@partyType = 'Individual'" />
     <div class="party-card">
       <div class="party-card-title">
         <xsl:value-of select="$partyTitle" />
+        <xsl:if test="$isInd">&#160;— CÁ NHÂN</xsl:if>
       </div>
       <table class="party-table">
-        <tr>
-          <td class="label">Tên tổ chức:</td>
-          <td><strong><xsl:value-of select="c:OrganizationName" /></strong></td>
-        </tr>
-        <tr>
-          <td class="label">Mã số thuế:</td>
-          <td><xsl:value-of select="c:TaxCode" /></td>
-        </tr>
-        <tr>
-          <td class="label">Người đại diện:</td>
-          <td>
-            <xsl:value-of select="c:Representative" />
-            <xsl:if test="string-length(normalize-space(c:Position)) &gt; 0">
-              &#160;—&#160;<em><xsl:value-of select="c:Position" /></em>
-            </xsl:if>
-          </td>
-        </tr>
+        <xsl:choose>
+          <xsl:when test="$isInd">
+            <tr>
+              <td class="label">Họ và tên:</td>
+              <td><strong><xsl:value-of select="c:Representative" /></strong></td>
+            </tr>
+            <tr>
+              <td class="label">Số CCCD / CMND / MST:</td>
+              <td><xsl:value-of select="c:TaxCode" /></td>
+            </tr>
+          </xsl:when>
+          <xsl:otherwise>
+            <tr>
+              <td class="label">Tên tổ chức:</td>
+              <td><strong><xsl:value-of select="c:OrganizationName" /></strong></td>
+            </tr>
+            <tr>
+              <td class="label">Mã số thuế:</td>
+              <td><xsl:value-of select="c:TaxCode" /></td>
+            </tr>
+            <tr>
+              <td class="label">Người đại diện:</td>
+              <td>
+                <xsl:value-of select="c:Representative" />
+                <xsl:if test="string-length(normalize-space(c:Position)) &gt; 0">
+                  &#160;—&#160;<em><xsl:value-of select="c:Position" /></em>
+                </xsl:if>
+              </td>
+            </tr>
+          </xsl:otherwise>
+        </xsl:choose>
         <tr>
           <td class="label">Địa chỉ:</td>
           <td><xsl:value-of select="c:Address" /></td>

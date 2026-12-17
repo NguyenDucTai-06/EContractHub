@@ -4,17 +4,34 @@ namespace EContractHub.Models.ViewModels;
 
 public class PartyViewModel
 {
-    [Required(ErrorMessage = "Vui lòng nhập tên tổ chức/doanh nghiệp.")]
-    [Display(Name = "Tên tổ chức")]
+    /// <summary>
+    /// Loại chủ thể: "Organization" (Tổ chức / Doanh nghiệp) hoặc "Individual" (Cá nhân)
+    /// </summary>
+    [Display(Name = "Loại chủ thể")]
+    public string PartyType { get; set; } = "Organization";
+
+    /// <summary>
+    /// Vai trò pháp lý theo loại hợp đồng (VD: Bên Bán, Bên Mua, Bên Cho thuê, Người Lao động...)
+    /// </summary>
+    [Display(Name = "Vai trò trong hợp đồng")]
+    public string? RoleLabel { get; set; }
+
+    public bool IsIndividual => string.Equals(PartyType, "Individual", StringComparison.OrdinalIgnoreCase);
+
+    public string DisplayName => IsIndividual
+        ? (string.IsNullOrWhiteSpace(Representative) ? "Cá nhân" : Representative)
+        : (string.IsNullOrWhiteSpace(OrganizationName) ? Representative : OrganizationName);
+
+    [Display(Name = "Tên tổ chức / doanh nghiệp")]
     public string OrganizationName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng nhập mã số thuế.")]
-    [RegularExpression(@"^\d{10}(\d{3})?$", ErrorMessage = "Mã số thuế phải gồm đúng 10 hoặc 13 chữ số.")]
-    [Display(Name = "Mã số thuế")]
+    [Required(ErrorMessage = "Vui lòng nhập mã số thuế hoặc số CCCD/CMND.")]
+    [RegularExpression(@"^(\d{9}|\d{10}|\d{12}|\d{13})$", ErrorMessage = "Mã số thuế / Số CCCD phải gồm 9, 10, 12 hoặc 13 chữ số.")]
+    [Display(Name = "Mã số thuế / Số CCCD")]
     public string TaxCode { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng nhập người đại diện.")]
-    [Display(Name = "Người đại diện")]
+    [Required(ErrorMessage = "Vui lòng nhập họ tên / người đại diện.")]
+    [Display(Name = "Họ tên / Người đại diện")]
     public string Representative { get; set; } = string.Empty;
 
     [Display(Name = "Chức vụ")]
@@ -104,7 +121,7 @@ public class ContractViewModel
 
 public class ContractSearchFilter
 {
-    [Display(Name = "Mã số thuế (Bên A / Bên B)")]
+    [Display(Name = "MST / CCCD (Bên A / Bên B)")]
     public string? TaxCode { get; set; }
 
     [Display(Name = "Giá trị hợp đồng từ")]

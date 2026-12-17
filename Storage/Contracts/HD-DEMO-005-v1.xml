@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Contract xmlns="http://econtracthub.vn/schema/v1">
+  <Metadata>
+    <ContractId>HD-DEMO-005</ContractId>
+    <Title>Hợp đồng Cung cấp Bản quyền Phần mềm Quản trị Nhân sự HRM</Title>
+    <ContractType>Hợp đồng Bản quyền Phần mềm</ContractType>
+    <CreatedAt>2026-12-17T15:12:27Z</CreatedAt>
+    <EffectiveDate>2026-12-18</EffectiveDate>
+    <ExpirationDate>2028-12-17</ExpirationDate>
+    <TotalValue>680000000.00</TotalValue>
+    <Currency>VND</Currency>
+    <Status>Draft</Status>
+    <CurrentVersion>1</CurrentVersion>
+  </Metadata>
+  <Parties>
+    <SideA>
+      <OrganizationName>Công ty TNHH Công nghệ ABC</OrganizationName>
+      <TaxCode>0312345678</TaxCode>
+      <Representative>Nguyễn Văn An</Representative>
+      <Position>Giám đốc</Position>
+      <Address>Số 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</Address>
+      <Email>bena@abc.vn</Email>
+      <Phone>0901234567</Phone>
+    </SideA>
+    <SideB>
+      <OrganizationName>Công ty Cổ phần Giải pháp XYZ</OrganizationName>
+      <TaxCode>0109876543001</TaxCode>
+      <Representative>Trần Thị Bình</Representative>
+      <Position>Tổng Giám đốc</Position>
+      <Address>Tầng 10, Tòa nhà Keangnam, Cầu Giấy, Hà Nội</Address>
+      <Email>benb@xyz.vn</Email>
+      <Phone>0987654321</Phone>
+    </SideB>
+  </Parties>
+  <Clauses>
+    <Clause order="1" id="C1">
+      <Title>Điều 1: Phạm vi cấp phép bản quyền phần mềm</Title>
+      <Content>Bên A cấp quyền sử dụng phần mềm Quản trị Nhân sự HRM cho tối đa 300 tài khoản nhân sự của Bên B trong thời hạn 24 tháng.</Content>
+    </Clause>
+    <Clause order="2" id="C2">
+      <Title>Điều 2: Giá trị bản quyền và thanh toán</Title>
+      <Content>Giá trị bản quyền phần mềm là 680.000.000 VND. Bên B thanh toán 100% trong vòng 20 ngày kể từ ngày kích hoạt khóa bản quyền.</Content>
+    </Clause>
+    <Clause order="3" id="C3">
+      <Title>Điều 3: Bảo mật dữ liệu nhân sự</Title>
+      <Content>Bên A áp dụng mã hóa dữ liệu chuẩn AES-256 và không chia sẻ thông tin nhân sự của Bên B cho bất kỳ bên thứ ba nào.</Content>
+    </Clause>
+  </Clauses>
+  <Signatures />
+</Contract>

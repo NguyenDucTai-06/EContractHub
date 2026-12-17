@@ -27,9 +27,9 @@ public class XmlDiffService
 
     private static readonly (string FieldName, string Label)[] PartyFields =
     {
-        ("OrganizationName", "Tên tổ chức"),
-        ("TaxCode", "Mã số thuế"),
-        ("Representative", "Người đại diện"),
+        ("OrganizationName", "Tên tổ chức / doanh nghiệp"),
+        ("TaxCode", "Mã số thuế / Số CCCD"),
+        ("Representative", "Họ tên / Người đại diện"),
         ("Position", "Chức vụ"),
         ("Address", "Địa chỉ"),
         ("Email", "Email"),
@@ -96,21 +96,19 @@ public class XmlDiffService
         // 1. So sánh Metadata
         result.MetadataDiffs = CompareElementFields("Metadata", oldMeta, newMeta, MetadataFields);
 
-        // 2. So sánh Parties (SideA và SideB)
+        // 2. So sánh Parties (SideA và SideB — gồm cả thuộc tính partyType, roleLabel)
         var oldParties = oldRoot.Element(ContractNs + "Parties");
         var newParties = newRoot.Element(ContractNs + "Parties");
 
-        result.SideADiffs = CompareElementFields(
+        result.SideADiffs = ComparePartyElements(
             "SideA",
             oldParties?.Element(ContractNs + "SideA"),
-            newParties?.Element(ContractNs + "SideA"),
-            PartyFields);
+            newParties?.Element(ContractNs + "SideA"));
 
-        result.SideBDiffs = CompareElementFields(
+        result.SideBDiffs = ComparePartyElements(
             "SideB",
             oldParties?.Element(ContractNs + "SideB"),
-            newParties?.Element(ContractNs + "SideB"),
-            PartyFields);
+            newParties?.Element(ContractNs + "SideB"));
 
         // 3. So sánh từng điều khoản <Clause>
         result.ClauseDiffs = CompareClauses(
@@ -118,6 +116,57 @@ public class XmlDiffService
             newRoot.Element(ContractNs + "Clauses"));
 
         return result;
+    }
+
+    private static List<FieldDiffItem> ComparePartyElements(
+        string sectionName,
+        XElement? oldParty,
+        XElement? newParty)
+    {
+        var diffs = new List<FieldDiffItem>();
+
+        static string FormatPartyType(XElement? el)
+        {
+            var raw = el?.Attribute("partyType")?.Value?.Trim();
+            return string.Equals(raw, "Individual", StringComparison.OrdinalIgnoreCase)
+                ? "Cá nhân"
+                : "Tổ chức / Doanh nghiệp";
+        }
+
+        var oldType = FormatPartyType(oldParty);
+        var newType = FormatPartyType(newParty);
+        diffs.Add(new FieldDiffItem
+        {
+            Section = sectionName,
+            FieldName = "PartyType",
+            FieldLabel = "Loại chủ thể",
+            OldValue = oldType,
+            NewValue = newType,
+            Status = string.Equals(oldType, newType, StringComparison.Ordinal) ? DiffStatus.Unchanged : DiffStatus.Modified
+        });
+
+        var oldRole = NormalizeValue(oldParty?.Attribute("roleLabel")?.Value);
+        var newRole = NormalizeValue(newParty?.Attribute("roleLabel")?.Value);
+        if (oldRole != null || newRole != null)
+        {
+            var roleStatus = oldRole == null && newRole != null ? DiffStatus.Added
+                : oldRole != null && newRole == null ? DiffStatus.Removed
+                : !string.Equals(oldRole, newRole, StringComparison.Ordinal) ? DiffStatus.Modified
+                : DiffStatus.Unchanged;
+
+            diffs.Add(new FieldDiffItem
+            {
+                Section = sectionName,
+                FieldName = "RoleLabel",
+                FieldLabel = "Vai trò hợp đồng",
+                OldValue = oldRole,
+                NewValue = newRole,
+                Status = roleStatus
+            });
+        }
+
+        diffs.AddRange(CompareElementFields(sectionName, oldParty, newParty, PartyFields));
+        return diffs;
     }
 
     private static List<FieldDiffItem> CompareElementFields(

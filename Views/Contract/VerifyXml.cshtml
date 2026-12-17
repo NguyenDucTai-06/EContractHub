@@ -179,8 +179,8 @@
                         <div class="col-md-5"><strong>Tiêu đề:</strong><br />@cs.Title</div>
                         <div class="col-md-2"><strong>Giá trị:</strong><br /><span class="fw-bold text-primary">@cs.TotalValue.ToString("#,##0.##") @cs.Currency</span></div>
                         <div class="col-md-2"><strong>Số điều khoản:</strong><br />@cs.Clauses.Count điều khoản</div>
-                        <div class="col-md-6"><strong>Bên A:</strong> @cs.SideA.OrganizationName (MST: <code>@cs.SideA.TaxCode</code> • @cs.SideA.Email)</div>
-                        <div class="col-md-6"><strong>Bên B:</strong> @cs.SideB.OrganizationName (MST: <code>@cs.SideB.TaxCode</code> • @cs.SideB.Email)</div>
+                        <div class="col-md-6"><strong>Bên A@(string.IsNullOrWhiteSpace(cs.SideA.RoleLabel) ? "" : $" ({cs.SideA.RoleLabel})"):</strong> @cs.SideA.DisplayName (@(cs.SideA.IsIndividual ? "Cá nhân — CCCD/MST" : "MST"): <code>@cs.SideA.TaxCode</code> • @cs.SideA.Email)</div>
+                        <div class="col-md-6"><strong>Bên B@(string.IsNullOrWhiteSpace(cs.SideB.RoleLabel) ? "" : $" ({cs.SideB.RoleLabel})"):</strong> @cs.SideB.DisplayName (@(cs.SideB.IsIndividual ? "Cá nhân — CCCD/MST" : "MST"): <code>@cs.SideB.TaxCode</code> • @cs.SideB.Email)</div>
                     </div>
                 </div>
             </div>

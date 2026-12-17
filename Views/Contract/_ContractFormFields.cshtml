@@ -3,6 +3,30 @@
     var isEdit = ViewData["IsEdit"] as bool? == true;
     var xsdErrors = ViewBag.XsdErrors as List<EContractHub.Models.ViewModels.XmlValidationError>;
     var errorMessage = ViewBag.ErrorMessage as string;
+    var predefinedContractTypes = new[]
+    {
+        "Hợp đồng Dịch vụ CNTT",
+        "Hợp đồng Phát triển Phần mềm",
+        "Hợp đồng Mua bán Thiết bị",
+        "Hợp đồng Bản quyền Phần mềm",
+        "Hợp đồng Hợp tác Kinh doanh",
+        "Hợp đồng Bảo mật Thông tin (NDA)",
+        "Hợp đồng Thuê Thiết bị",
+        "Hợp đồng Tư vấn Chuyển đổi Số",
+        "Hợp đồng Lao động / Cộng tác viên",
+        "Hợp đồng Dân sự (Cá nhân - Cá nhân)"
+    };
+    var currentType = Model.ContractType?.Trim() ?? string.Empty;
+    var hasCustomType = !string.IsNullOrWhiteSpace(currentType)
+                        && !predefinedContractTypes.Contains(currentType, StringComparer.OrdinalIgnoreCase);
+
+    var sideAIsInd = Model.SideA.IsIndividual;
+    var sideBIsInd = Model.SideB.IsIndividual;
+    var sideARoleText = string.IsNullOrWhiteSpace(Model.SideA.RoleLabel) ? "Bên Thứ nhất" : Model.SideA.RoleLabel;
+    var sideBRoleText = string.IsNullOrWhiteSpace(Model.SideB.RoleLabel) ? "Bên Thứ hai" : Model.SideB.RoleLabel;
+    var totalValueDisplay = Model.TotalValue > 0
+        ? Model.TotalValue.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+        : string.Empty;
 }
 
 <!-- Khung hiển thị lỗi kiểm định XSD chi tiết từng dòng ngay trên form -->
@@ -52,31 +76,57 @@
     <div class="card-body p-4">
         <div class="row g-3">
             <div class="col-md-4">
-                <label asp-for="ContractId" class="form-label fw-semibold small"></label>
+                <label asp-for="ContractId" class="form-label fw-semibold small">Mã hợp đồng</label>
                 @if (isEdit)
                 {
-                    <input asp-for="ContractId" class="form-control bg-light fw-bold" readonly />
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted"><i class="bi bi-lock-fill"></i></span>
+                        <input asp-for="ContractId" class="form-control bg-light fw-bold" readonly />
+                    </div>
                 }
                 else
                 {
-                    <input asp-for="ContractId" class="form-control" placeholder="Để trống để tự động sinh (VD: HD-2026-001)" />
-                    <div class="form-text">Chỉ gồm chữ, số, dấu <code>-</code> hoặc <code>_</code>.</div>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light text-muted"><i class="bi bi-lock-fill"></i></span>
+                        <input type="text"
+                               class="form-control bg-light text-muted fst-italic"
+                               value="Tự động sinh khi tạo hợp đồng"
+                               readonly
+                               disabled
+                               aria-label="Mã hợp đồng tự động sinh" />
+                    </div>
+                    <input type="hidden" name="ContractId" value="" />
+                    <div class="form-text">Không cho nhập tay — hệ thống tự động sinh mã duy nhất (VD: <code>HD-20261217-A1B2</code>).</div>
                 }
             </div>
 
             <div class="col-md-8">
                 <label asp-for="Title" class="form-label fw-semibold small">Tiêu đề hợp đồng <span class="text-danger">*</span></label>
-                <input asp-for="Title" class="form-control" placeholder="VD: Hợp đồng cung cấp và triển khai phần mềm quản lý" />
+                <input asp-for="Title" class="form-control" placeholder="Nhập tiêu đề hợp đồng hoặc chọn mẫu ở trên..." />
             </div>
 
             <div class="col-md-4">
                 <label asp-for="ContractType" class="form-label fw-semibold small">Loại hợp đồng</label>
-                <input asp-for="ContractType" class="form-control" placeholder="Dịch vụ / Mua bán / Hợp tác..." />
+                <select asp-for="ContractType" class="form-select" id="ContractType">
+                    <option value="">-- Chọn loại hợp đồng --</option>
+                    @foreach (var typeName in predefinedContractTypes)
+                    {
+                        <option value="@typeName" selected="@(string.Equals(currentType, typeName, StringComparison.OrdinalIgnoreCase))">@typeName</option>
+                    }
+                    @if (hasCustomType)
+                    {
+                        <option value="@currentType" selected>@currentType</option>
+                    }
+                </select>
+                @if (!isEdit)
+                {
+                    <div class="form-text">Đổi loại hợp đồng để tự động cập nhật vai trò Bên A/B, tiêu đề &amp; điều khoản mẫu.</div>
+                }
             </div>
 
             <div class="col-md-4">
                 <label asp-for="TotalValue" class="form-label fw-semibold small">Giá trị hợp đồng (&gt; 0) <span class="text-danger">*</span></label>
-                <input asp-for="TotalValue" type="number" step="0.01" class="form-control" />
+                <input name="TotalValue" id="TotalValue" type="number" step="0.01" min="0.01" value="@totalValueDisplay" class="form-control" placeholder="Nhập giá trị hợp đồng (VD: 100000000)" />
             </div>
 
             <div class="col-md-4">
@@ -117,45 +167,65 @@
     </div>
 </div>
 
-<!-- Phần 2: Thông tin 2 bên tham gia (SideA & SideB) -->
+<!-- Phần 2: Thông tin 2 bên tham gia (SideA & SideB — linh hoạt Tổ chức hoặc Cá nhân, vai trò động theo loại hợp đồng) -->
 <div class="row g-4 mb-4">
     <!-- Bên A -->
     <div class="col-lg-6">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-primary bg-opacity-10 border-bottom py-3 px-4 rounded-top-4">
-                <h5 class="fw-bold text-primary mb-0">
-                    <i class="bi bi-building-fill me-2"></i>2A. Thông tin Bên A (&lt;SideA&gt;)
-                </h5>
+        <div class="card border-0 shadow-sm rounded-4 h-100" id="sideACard">
+            <div class="card-header bg-primary bg-opacity-10 border-bottom py-3 px-4 rounded-top-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h5 class="fw-bold text-primary mb-0">
+                        <i class="bi bi-person-vcard-fill me-2" id="sideAIcon"></i>2A. Bên A — <span id="sideARoleTitle">@sideARoleText</span>
+                    </h5>
+                    <div class="small text-muted" id="sideARoleHint">Tự động thay đổi theo loại hợp đồng; hỗ trợ cả Doanh nghiệp và Cá nhân.</div>
+                </div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Chọn loại chủ thể Bên A">
+                    <input type="radio" class="btn-check party-type-radio" name="SideA.PartyType" id="sideATypeOrg" value="Organization" data-side="SideA" checked="@(!sideAIsInd)" />
+                    <label class="btn btn-outline-primary fw-semibold" for="sideATypeOrg">
+                        <i class="bi bi-building me-1"></i>Tổ chức
+                    </label>
+                    <input type="radio" class="btn-check party-type-radio" name="SideA.PartyType" id="sideATypeInd" value="Individual" data-side="SideA" checked="@(sideAIsInd)" />
+                    <label class="btn btn-outline-primary fw-semibold" for="sideATypeInd">
+                        <i class="bi bi-person-fill me-1"></i>Cá nhân
+                    </label>
+                </div>
+                <input type="hidden" asp-for="SideA.RoleLabel" id="SideA_RoleLabel" />
             </div>
             <div class="card-body p-4">
                 <div class="row g-3">
-                    <div class="col-12">
+                    <div class="col-12 side-a-org-only @(sideAIsInd ? "d-none" : "")">
                         <label asp-for="SideA.OrganizationName" class="form-label fw-semibold small">Tên tổ chức / doanh nghiệp <span class="text-danger">*</span></label>
-                        <input asp-for="SideA.OrganizationName" class="form-control" />
+                        <input asp-for="SideA.OrganizationName" class="form-control" placeholder="Nhập tên công ty / tổ chức Bên A..." />
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="SideA.TaxCode" class="form-label fw-semibold small">Mã số thuế (10 hoặc 13 số) <span class="text-danger">*</span></label>
-                        <input asp-for="SideA.TaxCode" class="form-control" placeholder="0312345678" />
+                        <label asp-for="SideA.TaxCode" class="form-label fw-semibold small" id="sideATaxLabel">
+                            @(sideAIsInd ? "Số CCCD / CMND (9 hoặc 12 số) / MST cá nhân" : "Mã số thuế (10 hoặc 13 số)") <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="SideA.TaxCode" class="form-control" id="SideA_TaxCode" placeholder="@(sideAIsInd ? "VD: 079099012345 (12 số)" : "VD: 0312345678")" />
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="SideA.Email" class="form-label fw-semibold small">Email <span class="text-danger">*</span></label>
-                        <input asp-for="SideA.Email" class="form-control" placeholder="bena@abc.vn" />
+                        <label asp-for="SideA.Email" class="form-label fw-semibold small">Email (định danh ký số) <span class="text-danger">*</span></label>
+                        <input asp-for="SideA.Email" class="form-control" id="SideA_Email" placeholder="Nhập email tài khoản Bên A..." />
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="SideA.Representative" class="form-label fw-semibold small">Người đại diện <span class="text-danger">*</span></label>
-                        <input asp-for="SideA.Representative" class="form-control" />
+                    <div class="col-md-6" id="sideARepCol">
+                        <label asp-for="SideA.Representative" class="form-label fw-semibold small" id="sideARepLabel">
+                            @(sideAIsInd ? "Họ và tên cá nhân" : "Người đại diện") <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="SideA.Representative" class="form-control" id="SideA_Representative" placeholder="@(sideAIsInd ? "Nhập họ tên đầy đủ..." : "Nhập tên người đại diện pháp luật...")" />
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-6 side-a-org-only @(sideAIsInd ? "d-none" : "")">
                         <label asp-for="SideA.Position" class="form-label fw-semibold small">Chức vụ</label>
-                        <input asp-for="SideA.Position" class="form-control" />
+                        <input asp-for="SideA.Position" class="form-control" placeholder="VD: Giám đốc / Tổng Giám đốc" />
                     </div>
                     <div class="col-md-7">
-                        <label asp-for="SideA.Address" class="form-label fw-semibold small">Địa chỉ <span class="text-danger">*</span></label>
-                        <input asp-for="SideA.Address" class="form-control" />
+                        <label asp-for="SideA.Address" class="form-label fw-semibold small" id="sideAAddrLabel">
+                            @(sideAIsInd ? "Địa chỉ thường trú / liên hệ" : "Địa chỉ trụ sở") <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="SideA.Address" class="form-control" id="SideA_Address" placeholder="Nhập địa chỉ Bên A..." />
                     </div>
                     <div class="col-md-5">
                         <label asp-for="SideA.Phone" class="form-label fw-semibold small">Số điện thoại</label>
-                        <input asp-for="SideA.Phone" class="form-control" placeholder="0901234567" />
+                        <input asp-for="SideA.Phone" class="form-control" placeholder="VD: 0901234567" />
                     </div>
                 </div>
             </div>
@@ -164,41 +234,61 @@
 
     <!-- Bên B -->
     <div class="col-lg-6">
-        <div class="card border-0 shadow-sm rounded-4 h-100">
-            <div class="card-header bg-success bg-opacity-10 border-bottom py-3 px-4 rounded-top-4">
-                <h5 class="fw-bold text-success mb-0">
-                    <i class="bi bi-building-check me-2"></i>2B. Thông tin Bên B (&lt;SideB&gt;)
-                </h5>
+        <div class="card border-0 shadow-sm rounded-4 h-100" id="sideBCard">
+            <div class="card-header bg-success bg-opacity-10 border-bottom py-3 px-4 rounded-top-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h5 class="fw-bold text-success mb-0">
+                        <i class="bi bi-person-check-fill me-2" id="sideBIcon"></i>2B. Bên B — <span id="sideBRoleTitle">@sideBRoleText</span>
+                    </h5>
+                    <div class="small text-muted" id="sideBRoleHint">Tự động thay đổi theo loại hợp đồng; hỗ trợ cả Doanh nghiệp và Cá nhân.</div>
+                </div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Chọn loại chủ thể Bên B">
+                    <input type="radio" class="btn-check party-type-radio" name="SideB.PartyType" id="sideBTypeOrg" value="Organization" data-side="SideB" checked="@(!sideBIsInd)" />
+                    <label class="btn btn-outline-success fw-semibold" for="sideBTypeOrg">
+                        <i class="bi bi-building me-1"></i>Tổ chức
+                    </label>
+                    <input type="radio" class="btn-check party-type-radio" name="SideB.PartyType" id="sideBTypeInd" value="Individual" data-side="SideB" checked="@(sideBIsInd)" />
+                    <label class="btn btn-outline-success fw-semibold" for="sideBTypeInd">
+                        <i class="bi bi-person-fill me-1"></i>Cá nhân
+                    </label>
+                </div>
+                <input type="hidden" asp-for="SideB.RoleLabel" id="SideB_RoleLabel" />
             </div>
             <div class="card-body p-4">
                 <div class="row g-3">
-                    <div class="col-12">
+                    <div class="col-12 side-b-org-only @(sideBIsInd ? "d-none" : "")">
                         <label asp-for="SideB.OrganizationName" class="form-label fw-semibold small">Tên tổ chức / doanh nghiệp <span class="text-danger">*</span></label>
-                        <input asp-for="SideB.OrganizationName" class="form-control" />
+                        <input asp-for="SideB.OrganizationName" class="form-control" placeholder="Nhập tên công ty / tổ chức Bên B..." />
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="SideB.TaxCode" class="form-label fw-semibold small">Mã số thuế (10 hoặc 13 số) <span class="text-danger">*</span></label>
-                        <input asp-for="SideB.TaxCode" class="form-control" placeholder="0109876543001" />
+                        <label asp-for="SideB.TaxCode" class="form-label fw-semibold small" id="sideBTaxLabel">
+                            @(sideBIsInd ? "Số CCCD / CMND (9 hoặc 12 số) / MST cá nhân" : "Mã số thuế (10 hoặc 13 số)") <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="SideB.TaxCode" class="form-control" id="SideB_TaxCode" placeholder="@(sideBIsInd ? "VD: 001098056789 (12 số)" : "VD: 0109876543001")" />
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="SideB.Email" class="form-label fw-semibold small">Email <span class="text-danger">*</span></label>
-                        <input asp-for="SideB.Email" class="form-control" placeholder="benb@xyz.vn" />
+                        <label asp-for="SideB.Email" class="form-label fw-semibold small">Email (định danh ký số) <span class="text-danger">*</span></label>
+                        <input asp-for="SideB.Email" class="form-control" id="SideB_Email" placeholder="Nhập email tài khoản Bên B..." />
                     </div>
-                    <div class="col-md-6">
-                        <label asp-for="SideB.Representative" class="form-label fw-semibold small">Người đại diện <span class="text-danger">*</span></label>
-                        <input asp-for="SideB.Representative" class="form-control" />
+                    <div class="col-md-6" id="sideBRepCol">
+                        <label asp-for="SideB.Representative" class="form-label fw-semibold small" id="sideBRepLabel">
+                            @(sideBIsInd ? "Họ và tên cá nhân" : "Người đại diện") <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="SideB.Representative" class="form-control" id="SideB_Representative" placeholder="@(sideBIsInd ? "Nhập họ tên đầy đủ..." : "Nhập tên người đại diện pháp luật...")" />
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-6 side-b-org-only @(sideBIsInd ? "d-none" : "")">
                         <label asp-for="SideB.Position" class="form-label fw-semibold small">Chức vụ</label>
-                        <input asp-for="SideB.Position" class="form-control" />
+                        <input asp-for="SideB.Position" class="form-control" placeholder="VD: Giám đốc / Trưởng phòng" />
                     </div>
                     <div class="col-md-7">
-                        <label asp-for="SideB.Address" class="form-label fw-semibold small">Địa chỉ <span class="text-danger">*</span></label>
-                        <input asp-for="SideB.Address" class="form-control" />
+                        <label asp-for="SideB.Address" class="form-label fw-semibold small" id="sideBAddrLabel">
+                            @(sideBIsInd ? "Địa chỉ thường trú / liên hệ" : "Địa chỉ trụ sở") <span class="text-danger">*</span>
+                        </label>
+                        <input asp-for="SideB.Address" class="form-control" id="SideB_Address" placeholder="Nhập địa chỉ Bên B..." />
                     </div>
                     <div class="col-md-5">
                         <label asp-for="SideB.Phone" class="form-label fw-semibold small">Số điện thoại</label>
-                        <input asp-for="SideB.Phone" class="form-control" placeholder="0987654321" />
+                        <input asp-for="SideB.Phone" class="form-control" placeholder="VD: 0987654321" />
                     </div>
                 </div>
             </div>
@@ -234,7 +324,7 @@
                     <input type="hidden" name="Clauses[@i].Order" value="@(i + 1)" class="clause-order-input" />
                     <div class="mb-2">
                         <label class="form-label small fw-semibold mb-1">Tiêu đề điều khoản <span class="text-danger">*</span></label>
-                        <input type="text" name="Clauses[@i].Title" value="@Model.Clauses[i].Title" class="form-control clause-title-input" placeholder="VD: Điều @(i + 1): ..." />
+                        <input type="text" name="Clauses[@i].Title" value="@Model.Clauses[i].Title" class="form-control clause-title-input" placeholder="Nhập tiêu đề điều khoản (VD: Điều @(i + 1): ...)" />
                     </div>
                     <div>
                         <label class="form-label small fw-semibold mb-1">Nội dung chi tiết <span class="text-danger">*</span></label>

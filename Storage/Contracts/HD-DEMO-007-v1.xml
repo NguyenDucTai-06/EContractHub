@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Contract xmlns="http://econtracthub.vn/schema/v1">
+  <Metadata>
+    <ContractId>HD-DEMO-007</ContractId>
+    <Title>Hợp đồng Nhượng quyền Giải pháp Thanh toán Quốc tế</Title>
+    <ContractType>Hợp đồng Nhượng quyền</ContractType>
+    <CreatedAt>2026-12-17T15:12:28Z</CreatedAt>
+    <EffectiveDate>2026-12-22</EffectiveDate>
+    <ExpirationDate>2028-12-17</ExpirationDate>
+    <TotalValue>18500.00</TotalValue>
+    <Currency>EUR</Currency>
+    <Status>Rejected</Status>
+    <CurrentVersion>1</CurrentVersion>
+  </Metadata>
+  <Parties>
+    <SideA>
+      <OrganizationName>Công ty TNHH Thương mại &amp; Logistics Omega</OrganizationName>
+      <TaxCode>0401122334</TaxCode>
+      <Representative>Phạm Thu Hà</Representative>
+      <Position>Giám đốc Điều hành</Position>
+      <Address>Số 45 Bạch Đằng, Quận Hải Châu, TP. Đà Nẵng</Address>
+      <Email>omega@omegacorp.vn</Email>
+      <Phone>0938112233</Phone>
+    </SideA>
+    <SideB>
+      <OrganizationName>Công ty TNHH Công nghệ ABC</OrganizationName>
+      <TaxCode>0312345678</TaxCode>
+      <Representative>Nguyễn Văn An</Representative>
+      <Position>Giám đốc</Position>
+      <Address>Số 123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh</Address>
+      <Email>bena@abc.vn</Email>
+      <Phone>0901234567</Phone>
+    </SideB>
+  </Parties>
+  <Clauses>
+    <Clause order="1" id="C1">
+      <Title>Điều 1: Nội dung nhượng quyền thương mại</Title>
+      <Content>Bên A chuyển giao quyền khai thác cổng thanh toán đa tiền tệ khu vực Châu Âu cho Bên B trong phạm vi lãnh thổ Việt Nam.</Content>
+    </Clause>
+    <Clause order="2" id="C2">
+      <Title>Điều 2: Phí nhượng quyền và phạt vi phạm</Title>
+      <Content>Phí nhượng quyền ban đầu là 18.500 EUR. Mức phạt vi phạm điều khoản độc quyền là 15% tổng giá trị hợp đồng.</Content>
+    </Clause>
+    <Clause order="3" id="C3">
+      <Title>Điều 3: Sự kiện bất khả kháng</Title>
+      <Content>Các bên được miễn trách nhiệm nếu không thể thực hiện nghĩa vụ do thiên tai, chiến tranh hoặc thay đổi chính sách pháp luật đột ngột.</Content>
+    </Clause>
+  </Clauses>
+  <Signatures />
+</Contract>
