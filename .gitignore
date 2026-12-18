@@ -367,3 +367,6 @@ Storage/Keys/
 
 # Local per-machine configuration overrides (connection strings)
 appsettings.Local.json
+
+# Local AI agent instructions (do not publish to Git)
+GEMINI.md
