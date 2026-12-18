@@ -113,55 +113,7 @@
                     </a>
                 }
 
-                @if (Model.CanReject)
-{
-    <!-- Modal Từ chối ký / Yêu cầu chỉnh sửa -->
-    <div class="modal fade" id="rejectContractModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-4">
-                <div class="modal-header bg-danger text-white rounded-top-4">
-                    <h5 class="modal-title fw-bold">
-                        <i class="bi bi-arrow-return-left me-2"></i>Từ chối ký / Yêu cầu chỉnh sửa
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                </div>
-                <form asp-action="Reject" asp-route-id="@c.ContractId" method="post">
-                    @Html.AntiForgeryToken()
-                    <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold">Lý do từ chối / nội dung cần chỉnh sửa <span class="text-danger">*</span></label>
-                            <textarea name="reason" rows="3" class="form-control" required placeholder="VD: Cần điều chỉnh thời hạn thanh toán ở Điều 2 từ 15 ngày sang 30 ngày..."></textarea>
-                        </div>
-
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Hướng xử lý sau khi từ chối:</label>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="returnToDraft" id="rejectReturnDraft" value="true" checked />
-                                <label class="form-check-label small" for="rejectReturnDraft">
-                                    <strong>Yêu cầu chỉnh sửa (khuyên dùng)</strong> — tự chuyển về <code>Draft</code> để Bên A sửa tạo phiên bản mới (V2, V3...)
-                                </label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="returnToDraft" id="rejectPermanent" value="false" />
-                                <label class="form-check-label small" for="rejectPermanent">
-                                    <strong>Từ chối hẳn (<code>Rejected</code>)</strong> — đóng hợp đồng không tiếp tục ký kết
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
-                        <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Đóng</button>
-                        <button type="submit" class="btn btn-danger fw-semibold px-4">
-                            <i class="bi bi-send-exclamation me-1"></i> Xác nhận gửi phản hồi
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-}
-
-@if (Model.CanCancel)
+                @if (Model.CanCancel)
                 {
                     <button type="button" class="btn btn-outline-warning text-dark fw-semibold rounded-3 px-3" data-bs-toggle="modal" data-bs-target="#cancelContractModal" title="Hủy hợp đồng">
                         <i class="bi bi-slash-circle me-1"></i> Hủy HĐ
@@ -172,93 +124,7 @@
                     <i class="bi bi-filetype-xml me-1"></i> Tải XML
                 </a>
 
-                @if (Model.CanReject)
-{
-    <!-- Modal Từ chối ký / Yêu cầu chỉnh sửa -->
-    <div class="modal fade" id="rejectContractModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-4">
-                <div class="modal-header bg-danger text-white rounded-top-4">
-                    <h5 class="modal-title fw-bold">
-                        <i class="bi bi-arrow-return-left me-2"></i>Từ chối ký / Yêu cầu chỉnh sửa
-                    </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                </div>
-                <form asp-action="Reject" asp-route-id="@c.ContractId" method="post">
-                    @Html.AntiForgeryToken()
-                    <div class="modal-body p-4">
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold">Lý do từ chối / nội dung cần chỉnh sửa <span class="text-danger">*</span></label>
-                            <textarea name="reason" rows="3" class="form-control" required placeholder="VD: Cần điều chỉnh thời hạn thanh toán ở Điều 2 từ 15 ngày sang 30 ngày..."></textarea>
-                        </div>
-
-                        <div class="mb-2">
-                            <label class="form-label small fw-semibold">Hướng xử lý sau khi từ chối:</label>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="radio" name="returnToDraft" id="rejectReturnDraft" value="true" checked />
-                                <label class="form-check-label small" for="rejectReturnDraft">
-                                    <strong>Yêu cầu chỉnh sửa (khuyên dùng)</strong> — tự chuyển về <code>Draft</code> để Bên A sửa tạo phiên bản mới (V2, V3...)
-                                </label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input" type="radio" name="returnToDraft" id="rejectPermanent" value="false" />
-                                <label class="form-check-label small" for="rejectPermanent">
-                                    <strong>Từ chối hẳn (<code>Rejected</code>)</strong> — đóng hợp đồng không tiếp tục ký kết
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
-                        <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Đóng</button>
-                        <button type="submit" class="btn btn-danger fw-semibold px-4">
-                            <i class="bi bi-send-exclamation me-1"></i> Xác nhận gửi phản hồi
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-}
-
-@if (Model.CanCancel)
-{
-    <!-- Modal xác nhận Hủy hợp đồng -->
-    <div class="modal fade" id="cancelContractModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg rounded-4">
-                <div class="modal-header bg-warning text-dark rounded-top-4">
-                    <h5 class="modal-title fw-bold">
-                        <i class="bi bi-slash-circle-fill me-2"></i>Xác nhận Hủy hợp đồng
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
-                </div>
-                <form asp-action="Cancel" asp-route-id="@c.ContractId" method="post">
-                    @Html.AntiForgeryToken()
-                    <div class="modal-body p-4">
-                        <p class="mb-2">
-                            Chuyển hợp đồng <strong>@c.ContractId</strong> sang trạng thái <strong>Đã hủy (Cancelled)</strong>?
-                        </p>
-                        <div class="mb-3">
-                            <label class="form-label small fw-semibold">Lý do hủy (tùy chọn)</label>
-                            <textarea name="reason" rows="2" class="form-control" placeholder="VD: Hai bên thống nhất tạm dừng triển khai..."></textarea>
-                        </div>
-                        <div class="alert alert-light border small mb-0">
-                            Hợp đồng đã hủy sẽ khóa không cho chỉnh sửa hay ký số thêm, nhưng vẫn lưu giữ hồ sơ và lịch sử kiểm toán.
-                        </div>
-                    </div>
-                    <div class="modal-footer border-0 pt-0 px-4 pb-4">
-                        <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Đóng</button>
-                        <button type="submit" class="btn btn-warning fw-semibold px-4">
-                            <i class="bi bi-slash-circle me-1"></i> Xác nhận Hủy
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-}
-
-@if (User.IsInRole("Admin"))
+                @if (User.IsInRole("Admin"))
                 {
                     <button type="button" class="btn btn-outline-danger rounded-3 px-3" data-bs-toggle="modal" data-bs-target="#deleteDetailModal" title="Xóa hợp đồng (Admin)">
                         <i class="bi bi-trash3-fill me-1"></i> Xóa
@@ -864,9 +730,9 @@
                         <span class="badge bg-secondary">${data.summary.unchanged} Giữ nguyên</span>
                     </div>`;
 
-                html += renderFieldDiffTable('Thay đổi Thông tin chung (Metadata)', data.metadataDiffs, data.oldVersion, data.newVersion);
-                html += renderFieldDiffTable('Thay đổi Bên A (SideA)', data.sideADiffs, data.oldVersion, data.newVersion);
-                html += renderFieldDiffTable('Thay đổi Bên B (SideB)', data.sideBDiffs, data.oldVersion, data.newVersion);
+                html += renderFieldDiffTable('Thay đổi Thông tin chung', data.metadataDiffs, data.oldVersion, data.newVersion);
+                html += renderFieldDiffTable('Thay đổi Bên A', data.sideADiffs, data.oldVersion, data.newVersion);
+                html += renderFieldDiffTable('Thay đổi Bên B', data.sideBDiffs, data.oldVersion, data.newVersion);
                 html += renderClauseDiffTable(data.clauseDiffs, data.oldVersion, data.newVersion);
 
                 container.innerHTML = html;
@@ -969,7 +835,7 @@
             }).join('');
 
             return `
-                <h6 class="fw-bold mt-4 mb-2">So sánh chi tiết Điều khoản (&lt;Clauses&gt;)</h6>
+                <h6 class="fw-bold mt-4 mb-2">So sánh chi tiết Điều khoản</h6>
                 <div class="table-responsive">
                     <table class="table table-sm table-bordered align-middle small mb-0">
                         <thead class="table-light">

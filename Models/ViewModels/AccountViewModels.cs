@@ -32,9 +32,9 @@ public class RegisterViewModel
     [Display(Name = "Tên tổ chức / doanh nghiệp")]
     public string OrganizationName { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Vui lòng nhập mã số thuế.")]
-    [RegularExpression(@"^\d{10}(\d{3})?$", ErrorMessage = "Mã số thuế phải gồm đúng 10 hoặc 13 chữ số.")]
-    [Display(Name = "Mã số thuế")]
+    [Required(ErrorMessage = "Vui lòng nhập mã số thuế hoặc số CCCD.")]
+    [RegularExpression(@"^(\d{9}|\d{10}|\d{12}|\d{13})$", ErrorMessage = "Mã số thuế / Số CCCD phải gồm đúng 9, 10, 12 hoặc 13 chữ số.")]
+    [Display(Name = "Mã số thuế / Số CCCD")]
     public string TaxCode { get; set; } = string.Empty;
 }
 
@@ -54,8 +54,8 @@ public class ProfileViewModel
     [Display(Name = "Tên tổ chức / doanh nghiệp")]
     public string? OrganizationName { get; set; }
 
-    [RegularExpression(@"^$|^\d{10}(\d{3})?$", ErrorMessage = "Mã số thuế phải gồm đúng 10 hoặc 13 chữ số.")]
-    [Display(Name = "Mã số thuế")]
+    [RegularExpression(@"^$|^(\d{9}|\d{10}|\d{12}|\d{13})$", ErrorMessage = "Mã số thuế / Số CCCD phải gồm đúng 9, 10, 12 hoặc 13 chữ số.")]
+    [Display(Name = "Mã số thuế / Số CCCD")]
     public string? TaxCode { get; set; }
 
     public string Role { get; set; } = string.Empty;

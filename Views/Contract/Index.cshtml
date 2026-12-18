@@ -62,7 +62,7 @@
                     <div class="text-muted small fw-semibold text-uppercase">Chờ ký</div>
                     <div class="fs-2 fw-bold text-warning">@Model.PendingCount</div>
                 </div>
-                <div class="kpi-icon bg-warning bg-opacity-15 text-warning">
+                <div class="kpi-icon bg-warning bg-opacity-10 text-warning">
                     <i class="bi bi-hourglass-split"></i>
                 </div>
             </div>
@@ -130,18 +130,18 @@
                 <label class="form-label small fw-semibold text-muted">Trạng thái</label>
                 <select name="Status" class="form-select">
                     <option value="">-- Tất cả --</option>
-                    <option value="Draft" selected="@(Model.Filter.Status == "Draft")">Bản nháp (Draft)</option>
-                    <option value="PendingSign" selected="@(Model.Filter.Status == "PendingSign")">Đã gửi ký (PendingSign)</option>
+                    <option value="Draft" selected="@(Model.Filter.Status == "Draft")">Bản nháp</option>
+                    <option value="PendingSign" selected="@(Model.Filter.Status == "PendingSign")">Đã gửi ký</option>
                     <option value="PartiallySigned" selected="@(Model.Filter.Status == "PartiallySigned")">Đã ký 1 bên</option>
                     <option value="Signed" selected="@(Model.Filter.Status == "Signed")">Đã ký đủ 2 bên</option>
-                    <option value="Rejected" selected="@(Model.Filter.Status == "Rejected")">Bị từ chối (Rejected)</option>
-                    <option value="Tampered" selected="@(Model.Filter.Status == "Tampered")">Bị giả mạo (Tampered)</option>
+                    <option value="Rejected" selected="@(Model.Filter.Status == "Rejected")">Bị từ chối</option>
+                    <option value="Tampered" selected="@(Model.Filter.Status == "Tampered")">Bị giả mạo</option>
                     <option value="Cancelled" selected="@(Model.Filter.Status == "Cancelled")">Đã hủy</option>
                 </select>
             </div>
 
             <div class="col-md-2">
-                <label class="form-label small fw-semibold text-muted">Từ khóa &lt;Clause&gt;</label>
+                <label class="form-label small fw-semibold text-muted">Từ khóa điều khoản</label>
                 <input type="text" name="ClauseKeyword" value="@Model.Filter.ClauseKeyword" class="form-control" placeholder="thanh toán, bảo mật..." />
             </div>
 

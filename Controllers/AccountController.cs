@@ -197,9 +197,9 @@ public class AccountController : Controller
         }
 
         if (!string.IsNullOrWhiteSpace(model.TaxCode)
-            && !System.Text.RegularExpressions.Regex.IsMatch(model.TaxCode.Trim(), @"^\d{10}(\d{3})?$"))
+            && !System.Text.RegularExpressions.Regex.IsMatch(model.TaxCode.Trim(), @"^(\d{9}|\d{10}|\d{12}|\d{13})$"))
         {
-            TempData["ErrorMessage"] = "Mã số thuế phải gồm đúng 10 hoặc 13 chữ số.";
+            TempData["ErrorMessage"] = "Mã số thuế / Số CCCD phải gồm đúng 9, 10, 12 hoặc 13 chữ số.";
             return RedirectToAction(nameof(Profile));
         }
 
